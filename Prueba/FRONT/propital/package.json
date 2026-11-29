@@ -21,8 +21,8 @@
     "axios": "^1.13.2",
     "formik": "^2.3.10",
     "mapbox-gl": "^2.15.0",
-    "next": "15.5.15",
-    "postcss": "8.5.6",
+    "next": "15.5.29",
+    "postcss": "8.5.34",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "react-icons": "^4.10.1",
@@ -36,6 +36,9 @@
   },
   "devDependencies": {
     "eslint": "^9.26.0",
-    "eslint-config-next": "15.5.11"
+    "eslint-config-next": "15.5.29"
+  },
+  "overrides": {
+    "postcss": "$postcss"
   }
 }
