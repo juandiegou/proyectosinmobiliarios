@@ -12,8 +12,6 @@ import { usePreferencias } from '@/hooks/use-preferencias';
 import { geocodificar } from '@/services/parametros';
 import { distanciaKm } from '@/utils/finanzas';
 import { BotonComparar } from '@/components/boton-comparar';
-import { useToast } from '@/hooks';
-import { toast } from 'react-toastify';
 import { TiempoDesplazamiento } from '@/components/tiempo-desplazamiento';
 
 const pesos = (n: number) =>
@@ -32,7 +30,13 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
   // La ficha completa solo se abre con "Ver detalle"; al elegir basta el popup y el aviso.
   const [verFicha, setVerFicha] = useState(false);
   const { prefs, guardar } = usePreferencias();
-  const { addToast } = useToast();
+  // Aviso con el resumen de lo elegido; sale dentro del mapa y se cierra solo.
+  const [aviso, setAviso] = useState<string | null>(null);
+  useEffect(() => {
+    if (!aviso) return;
+    const t = setTimeout(() => setAviso(null), 6000);
+    return () => clearTimeout(t);
+  }, [aviso]);
   const [nombreLugar, setNombreLugar] = useState('');
   const [eligiendo, setEligiendo] = useState(false);
   const [buscando, setBuscando] = useState(false);
@@ -116,12 +120,11 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
     const e = visibles.find((x) => x.clave === clave);
     if (mover && e?.coords) mapa.current?.flyTo({ center: [e.coords[1], e.coords[0]], zoom: 15 });
     // Un solo aviso a la vez: el nuevo reemplaza al anterior.
-    toast.dismiss();
-    if (e) addToast(resumen(e), 'info');
+    setAviso(e ? clave : null);
   }
 
   function verDetalle() {
-    toast.dismiss();
+    setAviso(null);
     setVerFicha(true);
     setTimeout(() => document.getElementById('detalle-seleccion')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
   }
@@ -193,6 +196,16 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
 
       <div className='flex flex-col md:grid md:grid-cols-[65%_1fr] gap-3'>
         <div className='md:col-start-1 md:row-start-1 h-[48vh] md:h-[72vh] relative'>
+          {aviso && elegido && elegido.clave === aviso && (
+            <div role='status' className='absolute z-20 bottom-2 left-2 right-2 md:left-auto md:w-80 bg-backgroundDark/95 border border-blue-700 rounded-xl shadow-lg p-3 flex gap-3 items-start text-sm'>
+              <span aria-hidden className='text-sky-400'>ℹ️</span>
+              <div className='flex-1 min-w-0 flex flex-col gap-2'>
+                {resumen(elegido)}
+                <button onClick={verDetalle} className='self-start rounded-lg px-2 py-1 text-xs bg-blue-700 hover:bg-blue-800 text-white'>Ver detalle</button>
+              </div>
+              <button onClick={() => setAviso(null)} aria-label='Cerrar aviso' className='opacity-70 hover:opacity-100'>✕</button>
+            </div>
+          )}
           <div className='absolute z-10 bottom-9 left-2 bg-backgroundDark/90 rounded-lg px-2 py-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] max-w-[calc(100%-1rem)]'>
             <span className='flex items-center gap-1'><Punto color={COLORES.oferta} aproximado={false} /> Oferta</span>
             <span className='flex items-center gap-1'><Punto color={COLORES.propiedad} aproximado={false} /> Propiedad</span>
