@@ -8,6 +8,7 @@ import { SkeletonLista } from '@/components/skeleton';
 import { ApiError } from '@/services/api';
 import { activarInmobiliaria, activarUsuario, crearInmobiliaria, expirarSeparaciones, Inmobiliaria, listarInmobiliarias, listarUsuarios } from '@/services/admin';
 import { cerrarSesion, Usuario } from '@/services/sesion';
+import { LimpiezaDatosPrueba } from '@/components/limpieza-datos-prueba';
 
 const campo = 'w-full rounded-lg bg-backgroundDark border border-backgroundDark text-white p-2.5';
 const boton = 'rounded-lg p-2.5 text-sm font-medium disabled:opacity-60';
@@ -127,6 +128,8 @@ export default function Gestion() {
           </div>
         ))}
       </section>
+
+      <LimpiezaDatosPrueba alTerminar={cargar} />
     </main>
   );
 }
