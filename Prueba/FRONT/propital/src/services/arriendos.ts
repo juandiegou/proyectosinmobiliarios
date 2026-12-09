@@ -25,10 +25,12 @@ export interface Arriendo {
   ultima_revision: string;
   ubicacion?: { latitude: number; longitude: number } | null;
   ubicacion_fuente?: 'anuncio' | 'barrio' | null;
+  historial_precio?: { fecha: string | null; canon: number; administracion: Arriendo['administracion']; total_mes: number | null }[];
 }
 
 export interface ListadoArriendos {
   presupuesto: number;
+  barrios_preferidos: string[];
   arriendos: Arriendo[];
 }
 
@@ -43,4 +45,8 @@ export function decidirArriendo(id: string, decision: Decision) {
 
 export function cambiarPresupuesto(presupuesto: number) {
   return apiFetch('/admin/arriendos/presupuesto', { method: 'PATCH', body: JSON.stringify({ presupuesto }) });
+}
+
+export function cambiarBarriosPreferidos(barrios: string[]) {
+  return apiFetch('/admin/arriendos/barrios-preferidos', { method: 'PATCH', body: JSON.stringify({ barrios }) });
 }

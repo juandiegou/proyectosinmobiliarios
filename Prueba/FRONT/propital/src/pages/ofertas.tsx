@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
-import Head from 'next/head';
 import { SkeletonLista } from '@/components/skeleton';
 import { PropertyPanel } from '@/components/property-panel';
+import { Pagina, Seccion, Pestanas, Etiqueta, claseBoton } from '@/components/ui';
+import { BotonComparar } from '@/components/boton-comparar';
+import { useSeguimientos, tonoEstado } from '@/components/seguimiento-editor';
+import { usePreferencias } from '@/hooks/use-preferencias';
+import { useSesion } from '@/hooks/use-sesion';
 import { listarOfertasExternas } from '@/services/ofertas';
-import { obtenerTasas, type Tasas } from '@/services/currency';
+import { getCoordinates } from '@/services/property-service';
 import type { Property } from '@/types';
-
-const pesos = (n: number) =>
-  new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(Math.round(n));
+import { pesos } from '@/utils/finanzas';
+import { textoDistancia } from '@/utils/presupuesto';
+import { exportarOfertas } from '@/utils/exportar';
 
 export default function Ofertas() {
   const [ofertas, setOfertas] = useState<Property[]>([]);
@@ -15,73 +19,66 @@ export default function Ofertas() {
   const [error, setError] = useState<string | null>(null);
   const [abierta, setAbierta] = useState<Property | null>(null);
   const [municipio, setMunicipio] = useState('Todos');
-  const [tasas, setTasas] = useState<Tasas | null>(null);
+  const { prefs } = usePreferencias();
+  const { rol, listo } = useSesion();
+  const seg = useSeguimientos();
 
   useEffect(() => {
     listarOfertasExternas()
       .then(setOfertas)
       .catch(() => setError('No se pudieron cargar las ofertas.'))
       .finally(() => setCargando(false));
-    obtenerTasas().then(setTasas).catch(() => setTasas(null));
   }, []);
 
   const municipios = useMemo(
-    () => ['Todos', ...Array.from(new Set(ofertas.map((o) => o.details?.municipio).filter(Boolean)))],
+    () => ['Todos', ...Array.from(new Set(ofertas.map((o) => o.details?.municipio).filter(Boolean)))] as string[],
     [ofertas],
   );
   const visibles = municipio === 'Todos' ? ofertas : ofertas.filter((o) => o.details?.municipio === municipio);
 
   return (
-    <main className='min-h-full bg-background p-3 md:p-6'>
-      <Head>
-        <title>Ofertas de vivienda</title>
-      </Head>
-      <div className='max-w-5xl mx-auto flex flex-col gap-4 text-white'>
-        <header className='flex flex-col gap-1'>
-          <h1 className='text-xl font-semibold'>Ofertas de vivienda</h1>
-          <p className='text-sm opacity-70'>
-            Proyectos encontrados por la búsqueda semanal, con su fuente y la fecha en que se vieron. Son datos publicados por terceros: confirma precio y disponibilidad en la fuente antes de decidir.
-          </p>
-        </header>
+    <Pagina
+      titulo='Ofertas de vivienda'
+      descripcion='Proyectos que encuentra la búsqueda de cada viernes, con su fuente y la fecha en que se vieron. Son datos de terceros: confirma precio y disponibilidad en la fuente.'
+      acciones={
+        <button className={claseBoton} disabled={ofertas.length === 0} onClick={() => exportarOfertas(ofertas, seg)}>
+          Exportar a Excel
+        </button>
+      }
+    >
+      {municipios.length > 2 && <Pestanas opciones={municipios.map((m) => ({ valor: m, texto: m }))} valor={municipio} onCambio={setMunicipio} />}
 
-        {municipios.length > 2 && (
-          <div className='flex gap-2 flex-wrap text-sm'>
-            {municipios.map((m) => (
-              <button
-                key={m}
-                onClick={() => setMunicipio(m)}
-                className={`rounded-full px-3 py-1 border ${municipio === m ? 'border-blue-500 bg-blue-900/40' : 'border-white/30'}`}
-              >
-                {m}
-              </button>
-            ))}
-          </div>
-        )}
+      {abierta && <PropertyPanel property={abierta} onClose={() => setAbierta(null)} monedaElegida='COP' tasas={null} />}
 
-        {abierta && (
-          <PropertyPanel property={abierta} onClose={() => setAbierta(null)} monedaElegida='COP' tasas={tasas} />
-        )}
-
-        {cargando ? (
-          <SkeletonLista />
-        ) : error ? (
-          <p className='text-sm opacity-70'>{error}</p>
-        ) : visibles.length === 0 ? (
-          <p className='text-sm opacity-70'>Todavía no hay ofertas. Aparecerán después de la próxima búsqueda semanal.</p>
-        ) : (
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
-            {visibles.map((o) => (
-              <button
+      {cargando ? (
+        <SkeletonLista />
+      ) : error ? (
+        <Seccion><p className='text-sm opacity-70'>{error}</p></Seccion>
+      ) : visibles.length === 0 ? (
+        <Seccion><p className='text-sm opacity-70'>Todavía no hay ofertas. Aparecerán después de la próxima búsqueda del viernes.</p></Seccion>
+      ) : (
+        <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
+          {visibles.map((o) => {
+            const distancia = textoDistancia(getCoordinates(o), !!o.ubicacion_aproximada, prefs);
+            const s = listo && rol === 'admin' ? seg[`oferta:${o.id}`] : undefined;
+            return (
+              <div
                 key={o.id}
+                role='button'
+                tabIndex={0}
                 onClick={() => {
                   setAbierta(o);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className='text-left bg-backgroundDark rounded-xl p-4 flex flex-col gap-1 text-sm hover:ring-1 hover:ring-blue-500'
+                onKeyDown={(e) => e.key === 'Enter' && setAbierta(o)}
+                className='text-left bg-backgroundDark rounded-xl p-4 flex flex-col gap-1 text-sm hover:ring-1 hover:ring-blue-500 cursor-pointer'
               >
                 <div className='flex justify-between gap-2 items-baseline'>
                   <h2 className='font-semibold text-base'>{o.address}</h2>
-                  {o.details?.segmento && <span className='text-xs border border-white/30 rounded-full px-2 py-0.5'>{o.details.segmento}</span>}
+                  <span className='flex gap-2 items-center'>
+                    {o.details?.segmento && <Etiqueta>{o.details.segmento}</Etiqueta>}
+                    <BotonComparar clave={`p-${o.id}`} />
+                  </span>
                 </div>
                 <p>
                   <span className='opacity-70'>Desde </span>
@@ -89,12 +86,16 @@ export default function Ofertas() {
                   {o.size_sqft ? <span className='opacity-70'> · {o.size_sqft} m²</span> : null}
                 </p>
                 {o.details?.constructora && <p className='opacity-70'>{o.details.constructora}</p>}
-                <p className='text-xs opacity-60'>Última revisión: {o.ultima_vez_vista ?? 'sin fecha'}</p>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    </main>
+                {distancia && <p className='text-xs opacity-70'>📍 {distancia}</p>}
+                <div className='flex gap-2 items-center flex-wrap'>
+                  {s && <Etiqueta tono={tonoEstado(s.estado)}>{s.estado}</Etiqueta>}
+                  <span className='text-xs opacity-60'>Última revisión: {o.ultima_vez_vista ?? 'sin fecha'}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </Pagina>
   );
 }

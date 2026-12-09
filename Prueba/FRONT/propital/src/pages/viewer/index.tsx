@@ -8,6 +8,10 @@ import { useSesion } from '@/hooks/use-sesion';
 import { listarArriendos } from '@/services/arriendos';
 import { desdeArriendo, desdePropiedad, type ElementoMapa } from '@/services/elementos-mapa';
 import { Property } from '@/types';
+import { usePreferencias } from '@/hooks/use-preferencias';
+import { geocodificar } from '@/services/parametros';
+import { distanciaKm } from '@/utils/finanzas';
+import { BotonComparar } from '@/components/boton-comparar';
 
 const pesos = (n: number) =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(Math.round(n));
@@ -22,6 +26,30 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
   const [modo, setModo] = useState<Modo>('todo');
   const [precioMax, setPrecioMax] = useState('');
   const [seleccion, setSeleccion] = useState<string | null>(null);
+  const { prefs, guardar } = usePreferencias();
+  const [nombreLugar, setNombreLugar] = useState('');
+  const [eligiendo, setEligiendo] = useState(false);
+  const [buscando, setBuscando] = useState(false);
+  const [errorLugar, setErrorLugar] = useState<string | null>(null);
+  const [orden, setOrden] = useState<'precio' | 'cercania'>('precio');
+
+  const distancia = (e: ElementoMapa) =>
+    e.coords && prefs.lugar ? distanciaKm(e.coords, [prefs.lugar.latitude, prefs.lugar.longitude]) : null;
+
+  async function buscarLugar() {
+    if (nombreLugar.trim().length < 3) return;
+    setBuscando(true);
+    setErrorLugar(null);
+    try {
+      const p = await geocodificar(`${nombreLugar}, Manizales`);
+      guardar({ lugar: { nombre: nombreLugar.trim(), ...p } });
+      mapa.current?.flyTo({ center: [p.longitude, p.latitude], zoom: 14 });
+    } catch {
+      setErrorLugar('No lo encontramos. Elígelo tocando el mapa.');
+    } finally {
+      setBuscando(false);
+    }
+  }
 
   // Tus arriendos son privados: solo se cargan con la sesión de administrador.
   useEffect(() => {
@@ -41,8 +69,13 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
     const base = modo === 'compra' ? compra : modo === 'arriendo' ? arriendos : [...compra, ...arriendos];
     return base
       .filter((e) => !tope || (e.precio !== null && e.precio <= tope))
-      .sort((a, b) => Number(b.destacado) - Number(a.destacado) || (a.precio ?? Infinity) - (b.precio ?? Infinity));
-  }, [modo, compra, arriendos, tope]);
+      .sort((a, b) =>
+        orden === 'cercania' && prefs.lugar
+          ? (distancia(a) ?? Infinity) - (distancia(b) ?? Infinity)
+          : Number(b.destacado) - Number(a.destacado) || (a.precio ?? Infinity) - (b.precio ?? Infinity),
+      );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modo, compra, arriendos, tope, orden, prefs.lugar]);
 
   const elegido = visibles.find((e) => e.clave === seleccion) ?? null;
 
@@ -82,6 +115,27 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
             className='bg-backgroundDark border border-white/30 rounded-lg p-1.5 w-36'
           />
         </label>
+        <div className='flex items-center gap-2 flex-wrap'>
+          <span className='opacity-70'>Mi lugar</span>
+          <input
+            value={nombreLugar}
+            onChange={(e) => setNombreLugar(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && buscarLugar()}
+            placeholder={prefs.lugar ? `★ ${prefs.lugar.nombre}` : 'Dirección o sitio (ej. tu trabajo)'}
+            className='bg-backgroundDark border border-white/30 rounded-lg p-1.5 w-56'
+          />
+          <button onClick={buscarLugar} disabled={buscando} className='rounded-lg px-2 py-1.5 border border-white/30'>Buscar</button>
+          <button onClick={() => setEligiendo((x) => !x)} className={`rounded-lg px-2 py-1.5 border ${eligiendo ? 'border-blue-500 bg-blue-900/40' : 'border-white/30'}`}>
+            {eligiendo ? 'Toca el mapa…' : 'Elegir en el mapa'}
+          </button>
+          {prefs.lugar && (
+            <select value={orden} onChange={(e) => setOrden(e.target.value as 'precio' | 'cercania')} className='bg-backgroundDark border border-white/30 rounded-lg p-1.5'>
+              <option value='precio'>Ordenar por precio</option>
+              <option value='cercania'>Ordenar por cercanía</option>
+            </select>
+          )}
+          {errorLugar && <span className='text-xs text-amber-300'>{errorLugar}</span>}
+        </div>
         <div className='flex flex-wrap gap-3 text-xs opacity-80'>
           <span className='flex items-center gap-1'><Punto color={COLORES.oferta} aproximado={false} /> Oferta</span>
           <span className='flex items-center gap-1'><Punto color={COLORES.propiedad} aproximado={false} /> Propiedad publicada</span>
@@ -92,7 +146,21 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
 
       <div className='flex flex-col md:flex-row gap-3'>
         <div className='md:w-[65%] h-[55vh] md:h-[72vh] relative'>
-          <Properties ref={mapa} elementos={visibles} seleccion={seleccion} onSeleccionar={(c) => elegir(c)} />
+          <Properties
+            ref={mapa}
+            elementos={visibles}
+            seleccion={seleccion}
+            onSeleccionar={(c) => elegir(c)}
+            lugar={prefs.lugar}
+            onTocarMapa={
+              eligiendo
+                ? (lat, lon) => {
+                    guardar({ lugar: { nombre: nombreLugar.trim() || 'Mi lugar', latitude: lat, longitude: lon } });
+                    setEligiendo(false);
+                  }
+                : undefined
+            }
+          />
         </div>
 
         <aside className='md:w-[35%] md:h-[72vh] overflow-y-auto flex flex-col gap-2'>
@@ -119,6 +187,11 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
                   <span className='opacity-60'>{e.operacion === 'arriendo' ? ' / mes' : e.tipo === 'oferta' ? ' (desde)' : ''}</span>
                 </span>
                 {e.detalle && <span className='text-xs opacity-60 truncate'>{e.detalle}</span>}
+                {distancia(e) !== null && (
+                  <span className='text-xs opacity-60'>
+                    📍 {distancia(e)!.toLocaleString('es-CO', { maximumFractionDigits: 1 })} km{e.aproximado ? ' (aprox.)' : ''}
+                  </span>
+                )}
               </span>
             </button>
           ))}
@@ -135,7 +208,10 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
             <h2 className='font-semibold text-base'>
               {elegido.destacado && '⭐ '}Arriendo · {elegido.arriendo.tipo} · {elegido.arriendo.barrio}
             </h2>
-            <button onClick={() => setSeleccion(null)} className='opacity-70 hover:opacity-100' aria-label='Cerrar'>✕</button>
+            <span className='flex items-center gap-3'>
+              <BotonComparar clave={elegido.clave} />
+              <button onClick={() => setSeleccion(null)} className='opacity-70 hover:opacity-100' aria-label='Cerrar'>✕</button>
+            </span>
           </div>
           <p>
             <span className='opacity-70'>Total mes: </span>
