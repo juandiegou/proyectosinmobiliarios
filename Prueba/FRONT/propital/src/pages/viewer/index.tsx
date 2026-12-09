@@ -185,7 +185,7 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
 
       <div className='flex flex-col md:flex-row gap-3'>
         <div className='md:w-[65%] h-[48vh] md:h-[72vh] relative'>
-          <div className='absolute z-10 bottom-2 left-2 bg-backgroundDark/85 rounded-lg px-2 py-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] max-w-[calc(100%-1rem)]'>
+          <div className='absolute z-10 top-2 left-2 bg-backgroundDark/90 rounded-lg px-2 py-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] max-w-[calc(100%-1rem)]'>
             <span className='flex items-center gap-1'><Punto color={COLORES.oferta} aproximado={false} /> Oferta</span>
             <span className='flex items-center gap-1'><Punto color={COLORES.propiedad} aproximado={false} /> Propiedad</span>
             {esAdmin && <span className='flex items-center gap-1'><Punto color={COLORES.arriendo} aproximado={false} /> Arriendo</span>}
