@@ -1,41 +1,165 @@
-import { useState } from 'react';
-import { Card, Properties, Filter } from '@/components';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import type { MapRef } from 'react-map-gl';
+import { Properties, Punto, COLORES } from '@/components/map';
+import { PropertyPanel } from '@/components/property-panel';
 import { requestAPI } from '@/request/axios-request';
+import { useSesion } from '@/hooks/use-sesion';
+import { listarArriendos } from '@/services/arriendos';
+import { desdeArriendo, desdePropiedad, type ElementoMapa } from '@/services/elementos-mapa';
 import { Property } from '@/types';
 
-export default function Viewer({ properties }: any) {
-  const [soloDisponibles, setSoloDisponibles] = useState(false);
-  const lista: Property[] = properties.data;
-  const visibles = soloDisponibles ? lista.filter((p) => (p.estado ?? 'disponible') === 'disponible') : lista;
+const pesos = (n: number) =>
+  new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(Math.round(n));
+
+type Modo = 'todo' | 'compra' | 'arriendo';
+
+export default function Inicio({ properties }: { properties: { data: Property[] } }) {
+  const { rol, listo } = useSesion();
+  const esAdmin = listo && rol === 'admin';
+  const mapa = useRef<MapRef>(null);
+  const [arriendos, setArriendos] = useState<ElementoMapa[]>([]);
+  const [modo, setModo] = useState<Modo>('todo');
+  const [precioMax, setPrecioMax] = useState('');
+  const [seleccion, setSeleccion] = useState<string | null>(null);
+
+  // Tus arriendos son privados: solo se cargan con la sesión de administrador.
+  useEffect(() => {
+    if (!esAdmin) return;
+    listarArriendos()
+      .then((d) => setArriendos(d.arriendos.filter((a) => a.decision !== 'Descartado' && a.estado !== 'Ya no aparece').map(desdeArriendo)))
+      .catch(() => setArriendos([]));
+  }, [esAdmin]);
+
+  const compra = useMemo(
+    () => (properties.data ?? []).filter((p) => p.estado !== 'vendida').map(desdePropiedad),
+    [properties.data],
+  );
+
+  const tope = Number(precioMax.replace(/\D/g, '')) || null;
+  const visibles = useMemo(() => {
+    const base = modo === 'compra' ? compra : modo === 'arriendo' ? arriendos : [...compra, ...arriendos];
+    return base
+      .filter((e) => !tope || (e.precio !== null && e.precio <= tope))
+      .sort((a, b) => Number(b.destacado) - Number(a.destacado) || (a.precio ?? Infinity) - (b.precio ?? Infinity));
+  }, [modo, compra, arriendos, tope]);
+
+  const elegido = visibles.find((e) => e.clave === seleccion) ?? null;
+
+  function elegir(clave: string, mover = false) {
+    setSeleccion(clave);
+    const e = visibles.find((x) => x.clave === clave);
+    if (mover && e?.coords) mapa.current?.flyTo({ center: [e.coords[1], e.coords[0]], zoom: 15 });
+  }
+
+  const modos: { valor: Modo; texto: string }[] = [
+    { valor: 'todo', texto: 'Todo' },
+    { valor: 'compra', texto: 'Compra' },
+    ...(esAdmin ? [{ valor: 'arriendo' as Modo, texto: 'Arriendo' }] : []),
+  ];
+
   return (
-    <main className='min-h-full bg-background flex flex-col gap-4 p-2 md:p-4 md:flex-row md:items-start'>
-      <Card className='w-full min-w-0 md:w-[80%] rounded-none md:rounded-md mx-auto'>
-        <label className='flex items-center gap-2 p-2 text-sm'>
-          <input type='checkbox' checked={soloDisponibles} onChange={(e) => setSoloDisponibles(e.target.checked)} />
-          Mostrar solo disponibles
+    <main className='min-h-full bg-background p-2 md:p-4 flex flex-col gap-3 text-white'>
+      <div className='flex flex-wrap items-end gap-3 text-sm'>
+        <div className='flex gap-1'>
+          {modos.map((m) => (
+            <button
+              key={m.valor}
+              onClick={() => setModo(m.valor)}
+              className={`rounded-full px-3 py-1 border ${modo === m.valor ? 'border-blue-500 bg-blue-900/40' : 'border-white/30'}`}
+            >
+              {m.texto}
+            </button>
+          ))}
+        </div>
+        <label className='flex items-center gap-2'>
+          <span className='opacity-70'>Precio máximo</span>
+          <input
+            inputMode='numeric'
+            value={precioMax}
+            onChange={(e) => setPrecioMax(e.target.value)}
+            placeholder='Sin límite'
+            className='bg-backgroundDark border border-white/30 rounded-lg p-1.5 w-36'
+          />
         </label>
-        <Properties data={{ data: visibles }} />
-      </Card>
-      <Card className='w-full min-w-0 md:w-[20%] rounded-none md:rounded-md mx-auto'>
-        <Filter />
-      </Card>
+        <div className='flex flex-wrap gap-3 text-xs opacity-80'>
+          <span className='flex items-center gap-1'><Punto color={COLORES.oferta} aproximado={false} /> Oferta</span>
+          <span className='flex items-center gap-1'><Punto color={COLORES.propiedad} aproximado={false} /> Propiedad publicada</span>
+          {esAdmin && <span className='flex items-center gap-1'><Punto color={COLORES.arriendo} aproximado={false} /> Mi arriendo</span>}
+          <span className='flex items-center gap-1'><Punto color='#9ca3af' aproximado /> Ubicación aproximada</span>
+        </div>
+      </div>
+
+      <div className='flex flex-col md:flex-row gap-3'>
+        <div className='md:w-[65%] h-[55vh] md:h-[72vh] relative'>
+          <Properties ref={mapa} elementos={visibles} seleccion={seleccion} onSeleccionar={(c) => elegir(c)} />
+        </div>
+
+        <aside className='md:w-[35%] md:h-[72vh] overflow-y-auto flex flex-col gap-2'>
+          <p className='text-xs opacity-70'>
+            {visibles.length} {visibles.length === 1 ? 'resultado' : 'resultados'}
+            {visibles.some((e) => !e.coords) && ` · ${visibles.filter((e) => !e.coords).length} sin ubicación en el mapa`}
+          </p>
+          {visibles.length === 0 && (
+            <p className='text-sm opacity-70'>
+              No hay resultados. Las ofertas llegan con la búsqueda de cada viernes{esAdmin ? ' y los arriendos con la de cada mañana' : ''}.
+            </p>
+          )}
+          {visibles.map((e) => (
+            <button
+              key={e.clave}
+              onClick={() => elegir(e.clave, true)}
+              className={`text-left bg-backgroundDark rounded-lg p-3 flex gap-3 items-start ${seleccion === e.clave ? 'ring-1 ring-blue-500' : ''}`}
+            >
+              <span className='pt-1'><Punto color={COLORES[e.tipo]} aproximado={e.aproximado} /></span>
+              <span className='flex flex-col gap-0.5 min-w-0 text-sm'>
+                <span className='font-medium truncate'>{e.destacado && '⭐ '}{e.titulo}</span>
+                <span>
+                  {e.precio !== null ? pesos(e.precio) : 'sin precio'}
+                  <span className='opacity-60'>{e.operacion === 'arriendo' ? ' / mes' : e.tipo === 'oferta' ? ' (desde)' : ''}</span>
+                </span>
+                {e.detalle && <span className='text-xs opacity-60 truncate'>{e.detalle}</span>}
+              </span>
+            </button>
+          ))}
+        </aside>
+      </div>
+
+      {elegido?.propiedad && (
+        <PropertyPanel property={elegido.propiedad} onClose={() => setSeleccion(null)} monedaElegida='COP' tasas={null} />
+      )}
+
+      {elegido?.arriendo && (
+        <section className='w-full max-w-3xl mx-auto bg-backgroundDark rounded-xl p-4 flex flex-col gap-1 text-sm'>
+          <div className='flex justify-between items-start gap-2'>
+            <h2 className='font-semibold text-base'>
+              {elegido.destacado && '⭐ '}Arriendo · {elegido.arriendo.tipo} · {elegido.arriendo.barrio}
+            </h2>
+            <button onClick={() => setSeleccion(null)} className='opacity-70 hover:opacity-100' aria-label='Cerrar'>✕</button>
+          </div>
+          <p>
+            <span className='opacity-70'>Total mes: </span>
+            {elegido.arriendo.total_mes !== null
+              ? pesos(elegido.arriendo.total_mes)
+              : `canon ${pesos(elegido.arriendo.canon)} + administración no publicada`}
+          </p>
+          {elegido.aproximado && <p className='text-xs text-amber-300'>Ubicación aproximada: centro del barrio, no la dirección exacta.</p>}
+          {elegido.arriendo.notas && <p className='text-xs opacity-80'>{elegido.arriendo.notas}</p>}
+          <div className='flex gap-3 flex-wrap text-xs'>
+            {elegido.arriendo.enlaces.map((l) => (
+              <a key={l.url} href={l.url} target='_blank' rel='noopener noreferrer' className='underline'>{l.portal}</a>
+            ))}
+            <Link href='/arriendos' className='underline'>Marcar en Mis arriendos</Link>
+          </div>
+        </section>
+      )}
     </main>
   );
 }
 
-export async function getServerSideProps(params: any) {
-  const query = await params.query;
-  const queryString = Object.keys(query)
-    .map((key) => `${encodeURIComponent(key)}=${encodeURIComponent(query[key])}`)
-    .join('&');
-
-  return await requestAPI.get('/filter/property?' + `${queryString}`).then((res) => {
-    return {
-      props: {
-        properties: {
-          data: res.data.data as Property[],
-        },
-      },
-    };
-  });
+export async function getServerSideProps() {
+  return await requestAPI
+    .get('/getall')
+    .then((res) => ({ props: { properties: { data: (res.data.data ?? []) as Property[] } } }))
+    .catch(() => ({ props: { properties: { data: [] as Property[] } } }));
 }
