@@ -21,7 +21,7 @@
     "autoprefixer": "10.4.22",
     "axios": "^1.13.2",
     "formik": "^2.3.10",
-    "mapbox-gl": "^2.15.0",
+    "mapbox-gl": "^3.36.1",
     "next": "15.5.29",
     "postcss": "8.5.34",
     "react": "18.3.1",
