@@ -35,6 +35,7 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
   const [buscando, setBuscando] = useState(false);
   const [errorLugar, setErrorLugar] = useState<string | null>(null);
   const [orden, setOrden] = useState<'precio' | 'cercania'>('precio');
+  const [verLugar, setVerLugar] = useState(false);
 
   const distancia = (e: ElementoMapa) =>
     e.coords && prefs.lugar ? distanciaKm(e.coords, [prefs.lugar.latitude, prefs.lugar.longitude]) : null;
@@ -46,6 +47,7 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
     try {
       const p = await geocodificar(`${nombreLugar}, Manizales`);
       guardar({ lugar: { nombre: nombreLugar.trim(), ...p } });
+      setVerLugar(false);
       mapa.current?.flyTo({ center: [p.longitude, p.latitude], zoom: 14 });
     } catch {
       setErrorLugar('No lo encontramos. Elígelo tocando el mapa.');
@@ -124,8 +126,8 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
 
   return (
     <main className='min-h-full bg-background p-2 md:p-4 flex flex-col gap-3 text-white'>
-      <div className='flex flex-wrap items-end gap-3 text-sm'>
-        <div className='flex gap-1'>
+      <div className='flex flex-col gap-2 text-sm'>
+        <div className='flex flex-wrap items-center gap-2'>
           {modos.map((m) => (
             <button
               key={m.valor}
@@ -135,48 +137,60 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
               {m.texto}
             </button>
           ))}
-        </div>
-        <label className='flex items-center gap-2'>
-          <span className='opacity-70'>Precio máximo</span>
           <input
             inputMode='numeric'
             value={precioMax}
             onChange={(e) => setPrecioMax(e.target.value)}
-            placeholder='Sin límite'
-            className='bg-backgroundDark border border-white/30 rounded-lg p-1.5 w-36'
+            placeholder='Precio máx.'
+            aria-label='Precio máximo'
+            className='bg-backgroundDark border border-white/30 rounded-full px-3 py-1 w-32'
           />
-        </label>
-        <div className='flex items-center gap-2 flex-wrap'>
-          <span className='opacity-70'>Mi lugar</span>
-          <input
-            value={nombreLugar}
-            onChange={(e) => setNombreLugar(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && buscarLugar()}
-            placeholder={prefs.lugar ? `★ ${prefs.lugar.nombre}` : 'Dirección o sitio (ej. tu trabajo)'}
-            className='bg-backgroundDark border border-white/30 rounded-lg p-1.5 w-56'
-          />
-          <button onClick={buscarLugar} disabled={buscando} className='rounded-lg px-2 py-1.5 border border-white/30'>Buscar</button>
-          <button onClick={() => setEligiendo((x) => !x)} className={`rounded-lg px-2 py-1.5 border ${eligiendo ? 'border-blue-500 bg-blue-900/40' : 'border-white/30'}`}>
-            {eligiendo ? 'Toca el mapa…' : 'Elegir en el mapa'}
+          <button
+            onClick={() => setVerLugar((x) => !x)}
+            aria-expanded={verLugar}
+            className={`rounded-full px-3 py-1 border truncate max-w-[12rem] ${prefs.lugar ? 'border-white/30' : 'border-dashed border-white/40 opacity-80'}`}
+          >
+            📍 {prefs.lugar ? prefs.lugar.nombre : 'Mi lugar'}
           </button>
           {prefs.lugar && (
-            <select value={orden} onChange={(e) => setOrden(e.target.value as 'precio' | 'cercania')} className='bg-backgroundDark border border-white/30 rounded-lg p-1.5'>
-              <option value='precio'>Ordenar por precio</option>
-              <option value='cercania'>Ordenar por cercanía</option>
+            <select value={orden} onChange={(e) => setOrden(e.target.value as 'precio' | 'cercania')} aria-label='Orden' className='bg-backgroundDark border border-white/30 rounded-full px-2 py-1'>
+              <option value='precio'>Por precio</option>
+              <option value='cercania'>Por cercanía</option>
             </select>
           )}
-          {errorLugar && <span className='text-xs text-amber-300'>{errorLugar}</span>}
         </div>
-        <div className='flex flex-wrap gap-3 text-xs opacity-80'>
-          <span className='flex items-center gap-1'><Punto color={COLORES.oferta} aproximado={false} /> Oferta</span>
-          <span className='flex items-center gap-1'><Punto color={COLORES.propiedad} aproximado={false} /> Propiedad publicada</span>
-          {esAdmin && <span className='flex items-center gap-1'><Punto color={COLORES.arriendo} aproximado={false} /> Mi arriendo</span>}
-          <span className='flex items-center gap-1'><Punto color='#9ca3af' aproximado /> Ubicación aproximada</span>
-        </div>
+        {verLugar && (
+          <div className='flex items-center gap-2 flex-wrap bg-backgroundDark rounded-xl p-3'>
+            <input
+              value={nombreLugar}
+              onChange={(e) => setNombreLugar(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && buscarLugar()}
+              placeholder={prefs.lugar ? `★ ${prefs.lugar.nombre}` : 'Dirección o sitio (ej. tu trabajo)'}
+              className='bg-background border border-white/30 rounded-lg p-1.5 flex-1 min-w-[12rem]'
+            />
+            <button onClick={buscarLugar} disabled={buscando} className='rounded-lg px-2 py-1.5 border border-white/30'>
+              {buscando ? 'Buscando…' : 'Buscar'}
+            </button>
+            <button onClick={() => setEligiendo((x) => !x)} className={`rounded-lg px-2 py-1.5 border ${eligiendo ? 'border-blue-500 bg-blue-900/40' : 'border-white/30'}`}>
+              {eligiendo ? 'Toca el mapa…' : 'Elegir en el mapa'}
+            </button>
+            {prefs.lugar && (
+              <button onClick={() => guardar({ lugar: null })} className='rounded-lg px-2 py-1.5 border border-white/30 opacity-80'>Quitar</button>
+            )}
+            {errorLugar && <span className='text-xs text-amber-300 w-full'>{errorLugar}</span>}
+            <span className='text-xs opacity-60 w-full'>Se guarda solo en este navegador y sirve para ver distancias y tiempos.</span>
+          </div>
+        )}
       </div>
 
       <div className='flex flex-col md:flex-row gap-3'>
-        <div className='md:w-[65%] h-[55vh] md:h-[72vh] relative'>
+        <div className='md:w-[65%] h-[48vh] md:h-[72vh] relative'>
+          <div className='absolute z-10 bottom-2 left-2 bg-backgroundDark/85 rounded-lg px-2 py-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] max-w-[calc(100%-1rem)]'>
+            <span className='flex items-center gap-1'><Punto color={COLORES.oferta} aproximado={false} /> Oferta</span>
+            <span className='flex items-center gap-1'><Punto color={COLORES.propiedad} aproximado={false} /> Propiedad</span>
+            {esAdmin && <span className='flex items-center gap-1'><Punto color={COLORES.arriendo} aproximado={false} /> Arriendo</span>}
+            <span className='flex items-center gap-1'><Punto color='#9ca3af' aproximado /> Aproximada</span>
+          </div>
           <Properties
             ref={mapa}
             elementos={visibles}
@@ -199,6 +213,7 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
                 ? (lat, lon) => {
                     guardar({ lugar: { nombre: nombreLugar.trim() || 'Mi lugar', latitude: lat, longitude: lon } });
                     setEligiendo(false);
+                    setVerLugar(false);
                   }
                 : undefined
             }

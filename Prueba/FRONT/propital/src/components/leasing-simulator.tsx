@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { LIMITE_CANON, NOTA_SOBRE_PLANOS, canonLeasing, type OpcionLeasing } from '@/data/leasing';
 import { useOpcionesLeasing } from '@/hooks/use-opciones-leasing';
 import { useArriendoReferencia } from '@/hooks/use-arriendo-referencia';
+import { usePreferencias } from '@/hooks/use-preferencias';
 import { tasasDeEntidad } from '@/data/tasas-superfinanciera';
 import { useTasasLeasing } from '@/hooks/use-tasas-leasing';
 
@@ -41,7 +42,12 @@ export function LeasingSimulator({ valorInicial }: Props) {
   const [tasa, setTasa] = useState<number>(entidad.tasaEA ?? 13);
   const [anios, setAnios] = useState<number>(20);
   const [opcionPct, setOpcionPct] = useState<number>(10);
+  const { prefs, guardar } = usePreferencias();
   const [ingreso, setIngreso] = useState<string>('');
+  useEffect(() => {
+    if (prefs.ingresoMensual && !ingreso) setIngreso(String(prefs.ingresoMensual));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefs.ingresoMensual]);
   const { datos: tasasSFC } = useTasasLeasing();
   const reportadas = tasasDeEntidad(tasasSFC, entidad.nombreSuperfinanciera);
 
@@ -96,7 +102,7 @@ export function LeasingSimulator({ valorInicial }: Props) {
           <input className={claseInput} inputMode='numeric' value={valor} onChange={(e) => setValor(e.target.value)} placeholder='Ej. 160000000' />
         </Campo>
         <Campo etiqueta={`Porcentaje financiado: ${financiaPct} %`}>
-          <input type='range' min={50} max={entidad.financiaMaxPct ?? 90} step={5} value={financiaPct} onChange={(e) => setFinanciaPct(Number(e.target.value))} />
+          <input type='range' className='accent-blue-600' min={50} max={entidad.financiaMaxPct ?? 90} step={5} value={financiaPct} onChange={(e) => setFinanciaPct(Number(e.target.value))} />
         </Campo>
         <Campo etiqueta='Tasa efectiva anual (%)'>
           <input className={claseInput} type='number' step={0.01} min={0} value={tasa} onChange={(e) => setTasa(Number(e.target.value))} />
@@ -118,13 +124,13 @@ export function LeasingSimulator({ valorInicial }: Props) {
           )}
         </Campo>
         <Campo etiqueta={`Plazo: ${anios} años`}>
-          <input type='range' min={5} max={30} step={1} value={anios} onChange={(e) => setAnios(Number(e.target.value))} />
+          <input type='range' className='accent-blue-600' min={5} max={30} step={1} value={anios} onChange={(e) => setAnios(Number(e.target.value))} />
         </Campo>
         <Campo etiqueta={`Opción de compra: ${opcionPct} % del valor financiado`}>
-          <input type='range' min={0} max={30} step={1} value={opcionPct} onChange={(e) => setOpcionPct(Number(e.target.value))} />
+          <input type='range' className='accent-blue-600' min={0} max={30} step={1} value={opcionPct} onChange={(e) => setOpcionPct(Number(e.target.value))} />
         </Campo>
-        <Campo etiqueta='Tu ingreso mensual (opcional, no se guarda)'>
-          <input className={claseInput} inputMode='numeric' value={ingreso} onChange={(e) => setIngreso(e.target.value)} placeholder='Ej. 4900000' />
+        <Campo etiqueta='Tu ingreso mensual (opcional; se guarda solo en este navegador)'>
+          <input className={claseInput} inputMode='numeric' value={ingreso} onChange={(e) => { setIngreso(e.target.value); guardar({ ingresoMensual: aNumero(e.target.value) || null }); }} placeholder='Ej. 4900000' />
         </Campo>
       </div>
 
