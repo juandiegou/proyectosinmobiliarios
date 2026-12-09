@@ -1,7 +1,8 @@
 import 'react-phone-number-input/style.css';
 import '@/styles/globals.css';
 import '@/styles/phoneInput.css';
-import '@/styles/map.css'
+import 'mapbox-gl/dist/mapbox-gl.css';
+import '@/styles/map.css';
 import type { AppProps } from 'next/app';
 import { Layout, Loader } from '@/components';
 import { Router } from 'next/router';

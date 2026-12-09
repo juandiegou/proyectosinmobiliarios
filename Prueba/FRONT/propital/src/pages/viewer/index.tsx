@@ -28,6 +28,8 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
   const [modo, setModo] = useState<Modo>('todo');
   const [precioMax, setPrecioMax] = useState('');
   const [seleccion, setSeleccion] = useState<string | null>(null);
+  // La ficha completa solo se abre con "Ver detalle"; al elegir basta el popup y el aviso.
+  const [verFicha, setVerFicha] = useState(false);
   const { prefs, guardar } = usePreferencias();
   const { addToast } = useToast();
   const [nombreLugar, setNombreLugar] = useState('');
@@ -109,13 +111,15 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
 
   function elegir(clave: string, mover = false) {
     setSeleccion(clave);
+    setVerFicha(false);
     const e = visibles.find((x) => x.clave === clave);
     if (mover && e?.coords) mapa.current?.flyTo({ center: [e.coords[1], e.coords[0]], zoom: 15 });
     if (e) addToast(resumen(e), 'info');
   }
 
   function verDetalle() {
-    document.getElementById('detalle-seleccion')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setVerFicha(true);
+    setTimeout(() => document.getElementById('detalle-seleccion')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   }
 
   const modos: { valor: Modo; texto: string }[] = [
@@ -185,7 +189,7 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
 
       <div className='flex flex-col md:flex-row gap-3'>
         <div className='md:w-[65%] h-[48vh] md:h-[72vh] relative'>
-          <div className='absolute z-10 bottom-2 left-2 bg-backgroundDark/85 rounded-lg px-2 py-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] max-w-[calc(100%-1rem)]'>
+          <div className='absolute z-10 bottom-9 left-2 bg-backgroundDark/90 rounded-lg px-2 py-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] max-w-[calc(100%-1rem)]'>
             <span className='flex items-center gap-1'><Punto color={COLORES.oferta} aproximado={false} /> Oferta</span>
             <span className='flex items-center gap-1'><Punto color={COLORES.propiedad} aproximado={false} /> Propiedad</span>
             {esAdmin && <span className='flex items-center gap-1'><Punto color={COLORES.arriendo} aproximado={false} /> Arriendo</span>}
@@ -256,11 +260,11 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
       </div>
 
       <div id='detalle-seleccion' />
-      {elegido?.propiedad && (
+      {verFicha && elegido?.propiedad && (
         <PropertyPanel property={elegido.propiedad} onClose={() => setSeleccion(null)} />
       )}
 
-      {elegido?.arriendo && (
+      {verFicha && elegido?.arriendo && (
         <section className='w-full max-w-3xl mx-auto bg-backgroundDark rounded-xl p-4 flex flex-col gap-1 text-sm'>
           <div className='flex justify-between items-start gap-2'>
             <h2 className='font-semibold text-base'>
