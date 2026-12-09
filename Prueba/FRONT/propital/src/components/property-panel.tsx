@@ -12,6 +12,11 @@ import { ApiError } from '@/services/api';
 import { Spinner } from './loader';
 import { LeasingSimulator } from './leasing-simulator';
 import { convertir } from '@/services/currency';
+import { SeguimientoEditor } from './seguimiento-editor';
+import { BotonComparar } from './boton-comparar';
+import { usePreferencias } from '@/hooks/use-preferencias';
+import { getCoordinates } from '@/services/property-service';
+import { textoDistancia } from '@/utils/presupuesto';
 
 interface Props {
   property: Property;
@@ -28,6 +33,8 @@ export function PropertyPanel({ property, onClose, monedaElegida, tasas }: Props
 
   const disponible = (property.estado ?? 'disponible') === 'disponible';
   const externa = property.estado === 'externa';
+  const { prefs } = usePreferencias();
+  const distancia = textoDistancia(getCoordinates(property), !!property.ubicacion_aproximada, prefs);
   const puedeSeparar = disponible && !!property.separacion?.monto;
   const esCliente = listo && rol === 'cliente';
 
@@ -90,7 +97,10 @@ export function PropertyPanel({ property, onClose, monedaElegida, tasas }: Props
       <div className='flex flex-col gap-2 md:w-1/2 min-w-0'>
         <div className='flex justify-between items-start gap-2'>
           <h2 className='font-semibold text-base break-words'>{property.address}</h2>
-          <button onClick={onClose} className='text-sm opacity-70 hover:opacity-100' aria-label='Cerrar'>✕</button>
+          <span className='flex items-center gap-3'>
+            <BotonComparar clave={`p-${property.id}`} />
+            <button onClick={onClose} className='text-sm opacity-70 hover:opacity-100' aria-label='Cerrar'>✕</button>
+          </span>
         </div>
         {externa && (
           <div className='text-sm border border-sky-500/50 rounded-lg p-2 flex flex-col gap-1'>
@@ -120,6 +130,9 @@ export function PropertyPanel({ property, onClose, monedaElegida, tasas }: Props
         {dato('Área', externa && !property.size_sqft ? 'no publicada' : `${property.size_sqft} m²`)}
         {dato('Terreno', property.terrain_type)}
         <p className='text-sm opacity-80 break-words'>{property.description}</p>
+
+        {distancia && <p className='text-xs opacity-70'>📍 {distancia}</p>}
+        {externa && <SeguimientoEditor tipo='oferta' refId={String(property.id)} />}
 
         <details className='border border-white/20 rounded-lg p-3'>
           <summary className='cursor-pointer text-sm font-medium'>Simular leasing habitacional</summary>

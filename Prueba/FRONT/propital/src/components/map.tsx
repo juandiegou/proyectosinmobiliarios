@@ -27,10 +27,14 @@ interface Props {
     elementos: ElementoMapa[];
     seleccion: string | null;
     onSeleccionar: (clave: string) => void;
+    /** Lugar de referencia del usuario (se dibuja como estrella). */
+    lugar?: { nombre: string; latitude: number; longitude: number } | null;
+    /** Si se pasa, un toque en el mapa devuelve las coordenadas (para elegir el lugar). */
+    onTocarMapa?: (latitude: number, longitude: number) => void;
 }
 
 /** Mapa centrado en Manizales con propiedades, ofertas y arriendos. */
-export const Properties = forwardRef<MapRef, Props>(function Properties({ elementos, seleccion, onSeleccionar }, ref) {
+export const Properties = forwardRef<MapRef, Props>(function Properties({ elementos, seleccion, onSeleccionar, lugar, onTocarMapa }, ref) {
     return (
         <div className='map h-full'>
             <Map
@@ -42,7 +46,14 @@ export const Properties = forwardRef<MapRef, Props>(function Properties({ elemen
                 mapStyle='mapbox://styles/mapbox/streets-v11'
                 mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN}
                 testMode={true}
+                cursor={onTocarMapa ? 'crosshair' : undefined}
+                onClick={onTocarMapa ? (ev) => onTocarMapa(ev.lngLat.lat, ev.lngLat.lng) : undefined}
             >
+                {lugar && (
+                    <Marker longitude={lugar.longitude} latitude={lugar.latitude} anchor='center'>
+                        <div title={lugar.nombre} style={{ fontSize: 22, lineHeight: 1, textShadow: '0 0 3px #000' }}>★</div>
+                    </Marker>
+                )}
                 {elementos.map((e) => {
                     if (!e.coords) return null;
                     const activo = seleccion === e.clave;
