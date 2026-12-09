@@ -1,9 +1,0 @@
-{
-  "engines": {
-    "node": ">=22.0.0",
-    "npm": ">=10.0.0"
-  },
-  "dependencies": {
-    "react-popupbox": "^2.0.9"
-  }
-}
