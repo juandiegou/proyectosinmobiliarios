@@ -42,7 +42,7 @@ jobs:
       # that occur with older Node versions used by the Codacy container when
       # resolving eslint-config-next and @rushstack/eslint-patch.
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '18'
 
