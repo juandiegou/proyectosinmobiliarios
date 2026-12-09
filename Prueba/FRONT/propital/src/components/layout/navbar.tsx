@@ -22,7 +22,10 @@ export function Navbar() {
 
     return (
         <nav className='min-h-[4rem] flex flex-row flex-wrap items-center justify-between gap-2 p-4 bg-backgroundDark shadow-sm shadow-gray'>
-            <Link href='/'>Inicio</Link>
+            <div className='flex flex-row items-center gap-4'>
+                <Link href='/'>Inicio</Link>
+                <Link href='/leasing' className='text-sm'>Leasing habitacional</Link>
+            </div>
             {listo && (
                 <div className='flex flex-row items-center gap-4 text-sm'>
                     {enlace ? (
