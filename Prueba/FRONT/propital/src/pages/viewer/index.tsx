@@ -13,6 +13,7 @@ import { geocodificar } from '@/services/parametros';
 import { distanciaKm } from '@/utils/finanzas';
 import { BotonComparar } from '@/components/boton-comparar';
 import { useToast } from '@/hooks';
+import { toast } from 'react-toastify';
 import { TiempoDesplazamiento } from '@/components/tiempo-desplazamiento';
 
 const pesos = (n: number) =>
@@ -114,12 +115,15 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
     setVerFicha(false);
     const e = visibles.find((x) => x.clave === clave);
     if (mover && e?.coords) mapa.current?.flyTo({ center: [e.coords[1], e.coords[0]], zoom: 15 });
+    // Un solo aviso a la vez: el nuevo reemplaza al anterior.
+    toast.dismiss();
     if (e) addToast(resumen(e), 'info');
   }
 
   function verDetalle() {
+    toast.dismiss();
     setVerFicha(true);
-    setTimeout(() => document.getElementById('detalle-seleccion')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+    setTimeout(() => document.getElementById('detalle-seleccion')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
   }
 
   const modos: { valor: Modo; texto: string }[] = [
@@ -187,8 +191,8 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
         )}
       </div>
 
-      <div className='flex flex-col md:flex-row gap-3'>
-        <div className='md:w-[65%] h-[48vh] md:h-[72vh] relative'>
+      <div className='flex flex-col md:grid md:grid-cols-[65%_1fr] gap-3'>
+        <div className='md:col-start-1 md:row-start-1 h-[48vh] md:h-[72vh] relative'>
           <div className='absolute z-10 bottom-9 left-2 bg-backgroundDark/90 rounded-lg px-2 py-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] max-w-[calc(100%-1rem)]'>
             <span className='flex items-center gap-1'><Punto color={COLORES.oferta} aproximado={false} /> Oferta</span>
             <span className='flex items-center gap-1'><Punto color={COLORES.propiedad} aproximado={false} /> Propiedad</span>
@@ -224,7 +228,41 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
           />
         </div>
 
-        <aside className='md:w-[35%] md:h-[72vh] overflow-y-auto flex flex-col gap-2'>
+        <div id='detalle-seleccion' className='md:col-span-2 md:row-start-2 flex flex-col gap-3 scroll-mt-2 empty:hidden'>
+        {verFicha && elegido?.propiedad && (
+          <PropertyPanel property={elegido.propiedad} onClose={() => setSeleccion(null)} />
+        )}
+
+        {verFicha && elegido?.arriendo && (
+          <section className='w-full max-w-3xl mx-auto bg-backgroundDark rounded-xl p-4 flex flex-col gap-1 text-sm'>
+            <div className='flex justify-between items-start gap-2'>
+              <h2 className='font-semibold text-base'>
+                {elegido.destacado && '⭐ '}Arriendo · {elegido.arriendo.tipo} · {elegido.arriendo.barrio}
+              </h2>
+              <span className='flex items-center gap-3'>
+                <BotonComparar clave={elegido.clave} />
+                <button onClick={() => setSeleccion(null)} className='opacity-70 hover:opacity-100' aria-label='Cerrar'>✕</button>
+              </span>
+            </div>
+            <p>
+              <span className='opacity-70'>Total mes: </span>
+              {elegido.arriendo.total_mes !== null
+                ? pesos(elegido.arriendo.total_mes)
+                : `canon ${pesos(elegido.arriendo.canon)} + administración no publicada`}
+            </p>
+            {elegido.aproximado && <p className='text-xs text-amber-300'>Ubicación aproximada: centro del barrio, no la dirección exacta.</p>}
+            <TiempoDesplazamiento coords={elegido.coords} aproximado={elegido.aproximado} />
+            {elegido.arriendo.notas && <p className='text-xs opacity-80'>{elegido.arriendo.notas}</p>}
+            <div className='flex gap-3 flex-wrap text-xs'>
+              {elegido.arriendo.enlaces.map((l) => (
+                <a key={l.url} href={l.url} target='_blank' rel='noopener noreferrer' className='underline'>{l.portal}</a>
+              ))}
+              <Link href='/arriendos' className='underline'>Marcar en Mis arriendos</Link>
+            </div>
+          </section>
+        )}
+        </div>
+        <aside className='md:col-start-2 md:row-start-1 md:h-[72vh] overflow-y-auto flex flex-col gap-2'>
           <p className='text-xs opacity-70'>
             {visibles.length} {visibles.length === 1 ? 'resultado' : 'resultados'}
             {visibles.some((e) => !e.coords) && ` · ${visibles.filter((e) => !e.coords).length} sin ubicación en el mapa`}
@@ -259,39 +297,6 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
         </aside>
       </div>
 
-      <div id='detalle-seleccion' />
-      {verFicha && elegido?.propiedad && (
-        <PropertyPanel property={elegido.propiedad} onClose={() => setSeleccion(null)} />
-      )}
-
-      {verFicha && elegido?.arriendo && (
-        <section className='w-full max-w-3xl mx-auto bg-backgroundDark rounded-xl p-4 flex flex-col gap-1 text-sm'>
-          <div className='flex justify-between items-start gap-2'>
-            <h2 className='font-semibold text-base'>
-              {elegido.destacado && '⭐ '}Arriendo · {elegido.arriendo.tipo} · {elegido.arriendo.barrio}
-            </h2>
-            <span className='flex items-center gap-3'>
-              <BotonComparar clave={elegido.clave} />
-              <button onClick={() => setSeleccion(null)} className='opacity-70 hover:opacity-100' aria-label='Cerrar'>✕</button>
-            </span>
-          </div>
-          <p>
-            <span className='opacity-70'>Total mes: </span>
-            {elegido.arriendo.total_mes !== null
-              ? pesos(elegido.arriendo.total_mes)
-              : `canon ${pesos(elegido.arriendo.canon)} + administración no publicada`}
-          </p>
-          {elegido.aproximado && <p className='text-xs text-amber-300'>Ubicación aproximada: centro del barrio, no la dirección exacta.</p>}
-          <TiempoDesplazamiento coords={elegido.coords} aproximado={elegido.aproximado} />
-          {elegido.arriendo.notas && <p className='text-xs opacity-80'>{elegido.arriendo.notas}</p>}
-          <div className='flex gap-3 flex-wrap text-xs'>
-            {elegido.arriendo.enlaces.map((l) => (
-              <a key={l.url} href={l.url} target='_blank' rel='noopener noreferrer' className='underline'>{l.portal}</a>
-            ))}
-            <Link href='/arriendos' className='underline'>Marcar en Mis arriendos</Link>
-          </div>
-        </section>
-      )}
     </main>
   );
 }
