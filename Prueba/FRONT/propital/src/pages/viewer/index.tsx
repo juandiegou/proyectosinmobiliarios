@@ -12,6 +12,7 @@ import { usePreferencias } from '@/hooks/use-preferencias';
 import { geocodificar } from '@/services/parametros';
 import { distanciaKm } from '@/utils/finanzas';
 import { BotonComparar } from '@/components/boton-comparar';
+import { useToast } from '@/hooks';
 
 const pesos = (n: number) =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(Math.round(n));
@@ -27,6 +28,7 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
   const [precioMax, setPrecioMax] = useState('');
   const [seleccion, setSeleccion] = useState<string | null>(null);
   const { prefs, guardar } = usePreferencias();
+  const { addToast } = useToast();
   const [nombreLugar, setNombreLugar] = useState('');
   const [eligiendo, setEligiendo] = useState(false);
   const [buscando, setBuscando] = useState(false);
@@ -79,10 +81,38 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
 
   const elegido = visibles.find((e) => e.clave === seleccion) ?? null;
 
+  const kmA = (e: ElementoMapa) => {
+    const d = distancia(e);
+    return d === null ? null : `${d.toLocaleString('es-CO', { maximumFractionDigits: 1 })} km de ${prefs.lugar?.nombre}${e.aproximado ? ' (aprox.)' : ''}`;
+  };
+
+  /** Resumen corto del elemento: se usa en el popup del mapa y en el aviso. */
+  function resumen(e: ElementoMapa) {
+    const etiqueta = e.tipo === 'oferta' ? 'Proyecto' : e.tipo === 'arriendo' ? 'Arriendo' : 'Propiedad';
+    return (
+      <div className='flex flex-col gap-0.5 text-sm'>
+        <span className='text-xs opacity-70'>{etiqueta}{e.destacado ? ' · ⭐' : ''}</span>
+        <strong className='leading-tight'>{e.titulo}</strong>
+        <span>
+          {e.precio !== null ? pesos(e.precio) : 'sin precio'}
+          <span className='opacity-70'>{e.operacion === 'arriendo' ? ' / mes' : e.tipo === 'oferta' ? ' (desde)' : ''}</span>
+        </span>
+        {e.detalle && <span className='text-xs opacity-70'>{e.detalle}</span>}
+        {kmA(e) && <span className='text-xs opacity-70'>📍 {kmA(e)}</span>}
+        {e.aproximado && <span className='text-xs text-amber-300'>Ubicación aproximada</span>}
+      </div>
+    );
+  }
+
   function elegir(clave: string, mover = false) {
     setSeleccion(clave);
     const e = visibles.find((x) => x.clave === clave);
     if (mover && e?.coords) mapa.current?.flyTo({ center: [e.coords[1], e.coords[0]], zoom: 15 });
+    if (e) addToast(resumen(e), 'info');
+  }
+
+  function verDetalle() {
+    document.getElementById('detalle-seleccion')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   const modos: { valor: Modo; texto: string }[] = [
@@ -152,6 +182,17 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
             seleccion={seleccion}
             onSeleccionar={(c) => elegir(c)}
             lugar={prefs.lugar}
+            onCerrarPopup={() => setSeleccion(null)}
+            popup={
+              elegido && (
+                <div className='flex flex-col gap-2'>
+                  {resumen(elegido)}
+                  <button onClick={verDetalle} className='self-start rounded-lg px-2 py-1 text-xs bg-blue-700 hover:bg-blue-800 text-white'>
+                    Ver detalle
+                  </button>
+                </div>
+              )
+            }
             onTocarMapa={
               eligiendo
                 ? (lat, lon) => {
@@ -198,8 +239,9 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
         </aside>
       </div>
 
+      <div id='detalle-seleccion' />
       {elegido?.propiedad && (
-        <PropertyPanel property={elegido.propiedad} onClose={() => setSeleccion(null)} monedaElegida='COP' tasas={null} />
+        <PropertyPanel property={elegido.propiedad} onClose={() => setSeleccion(null)} />
       )}
 
       {elegido?.arriendo && (
