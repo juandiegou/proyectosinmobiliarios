@@ -169,6 +169,8 @@ export default function Arriendos() {
                   </details>
                 )}
                 {a.notas && <p className='text-xs opacity-80'>{a.notas}</p>}
+                {!a.ubicacion && <p className='text-xs opacity-60'>Sin ubicación en el mapa.</p>}
+                {a.ubicacion && a.ubicacion_fuente !== 'anuncio' && <p className='text-xs opacity-60'>En el mapa: centro del barrio (aproximado).</p>}
                 <div className='flex gap-3 flex-wrap text-xs'>
                   {a.enlaces.map((e) => (
                     <a key={e.url} href={e.url} target='_blank' rel='noopener noreferrer' className='underline'>

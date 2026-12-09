@@ -23,6 +23,8 @@ export interface Arriendo {
   cambios: string[];
   visto_primera_vez: string;
   ultima_revision: string;
+  ubicacion?: { latitude: number; longitude: number } | null;
+  ubicacion_fuente?: 'anuncio' | 'barrio' | null;
 }
 
 export interface ListadoArriendos {
