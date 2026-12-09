@@ -27,6 +27,7 @@ export function PropertyPanel({ property, onClose, monedaElegida, tasas }: Props
   const [ocupado, setOcupado] = useState(false);
 
   const disponible = (property.estado ?? 'disponible') === 'disponible';
+  const externa = property.estado === 'externa';
   const puedeSeparar = disponible && !!property.separacion?.monto;
   const esCliente = listo && rol === 'cliente';
 
@@ -91,13 +92,29 @@ export function PropertyPanel({ property, onClose, monedaElegida, tasas }: Props
           <h2 className='font-semibold text-base break-words'>{property.address}</h2>
           <button onClick={onClose} className='text-sm opacity-70 hover:opacity-100' aria-label='Cerrar'>✕</button>
         </div>
-        {!disponible && <p className='text-amber-400 text-sm font-semibold'>No disponible ({property.estado})</p>}
+        {externa && (
+          <div className='text-sm border border-sky-500/50 rounded-lg p-2 flex flex-col gap-1'>
+            <p className='text-sky-300 font-semibold'>Oferta encontrada por la búsqueda semanal</p>
+            <p className='opacity-80 text-xs'>
+              Vista por primera vez el {property.primera_vez_vista ?? 'sin fecha'} · última revisión {property.ultima_vez_vista ?? 'sin fecha'}. No se publica ni se separa desde esta app: confirma precio y disponibilidad en la fuente.
+            </p>
+            {property.fuente_url && (
+              <a href={property.fuente_url} target='_blank' rel='noopener noreferrer' className='underline text-xs'>Ver en la fuente</a>
+            )}
+          </div>
+        )}
+        {!disponible && !externa && <p className='text-amber-400 text-sm font-semibold'>No disponible ({property.estado})</p>}
         {property.is_offer && <p className='text-red-500 text-sm font-semibold'>En oferta{property.discount > 0 ? ` · ${property.discount}% de descuento` : ''}</p>}
-        {dato('Precio', formatPrice(property.price, property.details?.moneda, monedaElegida, tasas))}
+        {dato(externa ? 'Precio desde' : 'Precio', formatPrice(property.price, property.details?.moneda, monedaElegida, tasas))}
+        {externa && property.details?.constructora && dato('Constructora', property.details.constructora)}
+        {externa && property.details?.segmento && dato('Segmento', property.details.segmento)}
+        {externa && property.details?.fecha_entrega && dato('Entrega', property.details.fecha_entrega)}
+        {externa && property.details?.inicio_pagos && dato('Inicio de pagos', property.details.inicio_pagos)}
+        {externa && property.details?.formas_pago?.length > 0 && dato('Formas de pago', property.details.formas_pago.join(', '))}
         {property.separacion?.monto && dato('Separación', property.separacion.monto.toLocaleString('es-CO'))}
-        {dato('Habitaciones', property.bedrooms)}
-        {dato('Baños', property.bathrooms)}
-        {dato('Área', `${property.size_sqft} m²`)}
+        {dato('Habitaciones', externa && !property.bedrooms ? 'no publicado' : property.bedrooms)}
+        {dato('Baños', externa && !property.bathrooms ? 'no publicado' : property.bathrooms)}
+        {dato('Área', externa && !property.size_sqft ? 'no publicada' : `${property.size_sqft} m²`)}
         {dato('Terreno', property.terrain_type)}
         <p className='text-sm opacity-80 break-words'>{property.description}</p>
 
