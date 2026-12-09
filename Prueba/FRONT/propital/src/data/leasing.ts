@@ -13,6 +13,8 @@ export interface FuenteLeasing {
 export interface OpcionLeasing {
   id: string;
   entidad: string;
+  /** Texto para encontrar la entidad en el reporte de la Superfinanciera (sin tildes, minúsculas). */
+  nombreSuperfinanciera?: string;
   /** Tasa E.A. que se usa por defecto en el simulador (null si no hay una publicada y vigente). */
   tasaEA: number | null;
   tasaTexto: string;
@@ -34,14 +36,15 @@ export const OPCIONES_LEASING: OpcionLeasing[] = [
   {
     id: 'bbva',
     entidad: 'BBVA',
-    tasaEA: 12.0,
+    nombreSuperfinanciera: 'bbva',
+    tasaEA: 12.92,
     tasaTexto:
-      'Leasing VIS en pesos 12,00 % E.A. y No VIS 12,62 % E.A., con nómina en BBVA; sin nómina suma 1,50 (VIS) o 1,80 (No VIS) puntos. Vigente desde el 9-nov-2026 según su PDF de tasas. La Superfinanciera reportó 14,05 % para leasing No VIS (corte 16-oct-2026).',
+      'Según su PDF de tasas (vigente desde el 9-nov-2026), en pesos y SIN cuenta de nómina: No VIS tradicional 12,92 % E.A., No VIS en proyectos financiados por BBVA 12,62 % y VIS 12,00 %. El encabezado indica que esas tasas ya incluyen el recargo por no tener nómina (+1,80 No VIS, +1,50 VIS); la tasa con nómina no se publica.',
     segmento: 'Segmento por confirmar',
     financiaMaxPct: 90,
     financiaTexto: 'Hasta 85 %; 90 % en proyectos financiados por BBVA.',
     opcionCompra: 'Entre 0 % y 30 % del valor financiado.',
-    plazo: '5 a 30 años.',
+    plazo: 'La página dice 5 a 30 años; el PDF de tasas da 5 a 20 años para las líneas tradicionales y hasta 30 años para las de "uso mixto".',
     valorInmueble: 'Monto mínimo a financiar: $50 millones. Estrato 2 en adelante.',
     requisitos:
       'Ingreso mínimo $2.500.000 (se pueden sumar ingresos familiares). En leasing familiar el primer canon no puede pasar del 30 % del ingreso. No publica antigüedad laboral mínima.',
@@ -64,9 +67,10 @@ export const OPCIONES_LEASING: OpcionLeasing[] = [
   {
     id: 'davivienda',
     entidad: 'Davivienda',
-    tasaEA: 13.0,
+    nombreSuperfinanciera: 'banco davivienda',
+    tasaEA: 14.84,
     tasaTexto:
-      'Vivienda nueva VIS en UVR: 13,00 % E.A. (dato de octubre de 2025; no se encontró una tasa más reciente publicada). La Superfinanciera reportó 14,84 % para leasing No VIS (corte 16-oct-2026).',
+      'No publica una tabla de tasas vigente. La última publicada que se encontró es de octubre de 2025 (UVR: VIS nueva 13,00 %, No VIS nueva 16,75 %, usada 15,50 %). Por eso el simulador usa por defecto la tasa reportada a la Superfinanciera para leasing No VIS (14,84 %, corte 16-oct-2026).',
     segmento: 'VIS y No VIS',
     financiaMaxPct: 90,
     financiaTexto: 'Hasta 80 %; hasta 90 % con programas como "Mi Primera Vivienda".',
@@ -92,21 +96,30 @@ export const OPCIONES_LEASING: OpcionLeasing[] = [
   {
     id: 'fna',
     entidad: 'Fondo Nacional del Ahorro',
-    tasaEA: 11.0,
+    nombreSuperfinanciera: 'fondo nacional del ahorro',
+    tasaEA: 11.6,
     tasaTexto:
-      'Ingresos de 2 a 4 SMMLV: 11,00 % (afiliado por cesantías) o 12,00 % (ahorro voluntario). Son tasas publicadas en nov-2025. La Superfinanciera reportó 12,1 % para leasing No VIS (corte 16-oct-2026).',
+      'Su página de tasas (actualizada el 7-dic-2026), en pesos. Por cesantías: 9,50 % (0 a 2 SMMLV), 11,60 % (2 a 4) y 12,10 % (más de 4). Por ahorro voluntario: 11,00 % (0 a 2) y 12,60 % (2 a 4). Afiliados antes de los 29 años y que piden antes de los 30: 0,50 puntos menos. No dice desde cuándo rigen.',
     segmento: 'No VIS',
     financiaMaxPct: 90,
-    financiaTexto: 'Hasta 90 % del valor comercial.',
-    opcionCompra: '0 %, 1 %, 10 %, 20 % o 30 %, según el porcentaje financiado.',
+    financiaTexto: 'Hasta 90 % del valor del inmueble.',
+    opcionCompra: '0 %, 1 %, 10 %, 20 % o 30 %, según el valor financiado.',
     plazo: '5 a 20 años, en pesos.',
-    valorInmueble: 'Hasta 180 SMMLV fuera de Bogotá (dato de nov-2025).',
+    valorInmueble: 'Su página no publica un tope. Una nota de nov-2025 hablaba de hasta 180 SMMLV fuera de Bogotá.',
     requisitos:
-      'Estar afiliado al FNA (cesantías o ahorro voluntario). Empleados: 6 meses de ingresos en los últimos 12 con contrato indefinido, u 8 meses con otro tipo de contrato.',
+      'Estar afiliado al FNA (cesantías o ahorro voluntario). Certificado laboral de máximo 60 días con 6 meses de ingresos en los últimos 12 (contrato indefinido) u 8 meses (otro tipo de contrato).',
     sobrePlanos: 'No lo menciona. Aplica a vivienda urbana nueva o usada.',
-    notas:
-      'Una nota de nov-2026 dice que el leasing del FNA es solo para No VIS, mientras que la nota de nov-2025 no lo limitaba.',
     fuentes: [
+      {
+        titulo: 'FNA – Leasing habitacional',
+        url: 'https://www.fna.gov.co/en/personas/vivienda/leasing-habitacional',
+        fecha: '2026-12-09',
+      },
+      {
+        titulo: 'FNA – Tasas',
+        url: 'https://www.fna.gov.co/en/transparencia/informacion-entidad/tasas',
+        fecha: '2026-12-09',
+      },
       {
         titulo: 'La Kalle – Leasing habitacional del FNA (nov-2026)',
         url: 'https://lakalle.bluradio.com/noticias/economia/suenas-con-tener-casa-propia-asi-puedes-financiar-hasta-el-90-con-leasing-habitacional-so35',
@@ -122,20 +135,29 @@ export const OPCIONES_LEASING: OpcionLeasing[] = [
   {
     id: 'bancolombia',
     entidad: 'Bancolombia',
+    nombreSuperfinanciera: 'bancolombia',
     tasaEA: 14.5,
-    tasaTexto: 'Desde 14,50 % E.A. (tasa informativa; la final se fija al desembolso). Descuento si recibe la nómina en Bancolombia.',
-    segmento: 'No VIS',
+    tasaTexto:
+      '14,50 % E.A. para inmuebles de más de $262.635.750 (es la única franja que muestra su tabla). Tasa informativa: la final se fija al desembolso. Descuento si recibe la nómina en Bancolombia (no publica cuánto).',
+    segmento: 'Segmento por confirmar',
     financiaMaxPct: 90,
-    financiaTexto: 'Hasta 80 % o 90 % según la solicitud.',
-    opcionCompra: 'No publica el porcentaje.',
+    financiaTexto: 'Hasta 80 %; 90 % si es cliente preferencial o plus.',
+    opcionCompra: 'Entre 1 % y 20 % del valor financiado (según su comparador de financiación).',
     plazo: '5 a 20 años.',
     valorInmueble: 'Valor comercial mínimo de 140 SMMLV.',
-    requisitos: 'Ingresos desde 1 SMMLV (se pueden sumar los familiares). Ser cliente Bancolombia. No publica antigüedad laboral mínima.',
+    requisitos: 'Ingresos desde 1 SMMLV cuando se suman ingresos familiares. Ser cliente Bancolombia. No publica antigüedad laboral mínima.',
     sobrePlanos: 'Sí: vivienda nueva, usada o sobre planos.',
+    notas:
+      'El producto se llama "Leasing Habitacional no familiar", pero la página no dice si aplica a VIS o No VIS. Publica además una tasa especial de 8 % E.A. para vivienda afectada por el sismo del 10 de agosto.',
     fuentes: [
       {
         titulo: 'Bancolombia – Leasing habitacional',
         url: 'https://www.bancolombia.com/personas/creditos/vivienda/leasing-habitacional',
+        fecha: '2026-12-09',
+      },
+      {
+        titulo: 'Bancolombia – Comparador de financiación de vivienda',
+        url: 'https://www.bancolombia.com/personas/comprar-y-vender-casa/comparador-prestamos-para-vivienda',
         fecha: '2026-12-09',
       },
     ],
@@ -143,6 +165,7 @@ export const OPCIONES_LEASING: OpcionLeasing[] = [
   {
     id: 'bogota',
     entidad: 'Banco de Bogotá',
+    nombreSuperfinanciera: 'banco de bogota',
     tasaEA: 14.73,
     tasaTexto: '14,73 % E.A. en leasing No VIS (Superfinanciera, corte 16-oct-2026).',
     segmento: 'No VIS',
@@ -164,6 +187,7 @@ export const OPCIONES_LEASING: OpcionLeasing[] = [
   {
     id: 'occidente',
     entidad: 'Banco de Occidente',
+    nombreSuperfinanciera: 'banco de occidente',
     tasaEA: 14.47,
     tasaTexto: '14,47 % E.A. en leasing No VIS (Superfinanciera, corte 16-oct-2026).',
     segmento: 'No VIS',
@@ -205,7 +229,7 @@ export const NOTA_SOBRE_PLANOS =
   'En vivienda sobre planos, la cuota inicial se le paga a la constructora durante la obra, y el leasing empieza cuando el banco compra el inmueble. Una guía de Fincaraíz indica que se exige más del 80 % de avance de obra; Bancolombia dice aceptar vivienda sobre planos. Hay que confirmarlo con cada entidad.';
 
 export const LIMITE_CANON =
-  'Norma general: el primer canon puede llegar hasta el 40 % del ingreso familiar (Decreto 1077 de 2015, modificado por el Decreto 583 de 2025). BBVA aplica 30 % en leasing familiar.';
+  'Norma general: en el leasing habitacional para vivienda familiar, el primer canon puede llegar hasta el 40 % del ingreso familiar, en VIS y No VIS (Decreto 583 de 2025). Cada entidad puede exigir menos: BBVA aplica 30 % en leasing familiar.';
 
 /** Tasa mensual equivalente a una tasa efectiva anual (en %). */
 export function tasaMensual(tasaEAPct: number): number {

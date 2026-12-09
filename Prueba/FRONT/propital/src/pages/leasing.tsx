@@ -1,5 +1,6 @@
 import Head from 'next/head';
 import { LeasingSimulator } from '@/components/leasing-simulator';
+import { TasasSuperfinanciera } from '@/components/tasas-superfinanciera';
 import { BENEFICIO_TRIBUTARIO, FECHA_REVISION, OPCIONES_LEASING } from '@/data/leasing';
 
 export default function Leasing() {
@@ -21,8 +22,13 @@ export default function Leasing() {
           <LeasingSimulator />
         </section>
 
+        <section className='bg-backgroundDark rounded-xl p-4 flex flex-col gap-3'>
+          <h2 className='font-semibold text-base'>Tasas reportadas esta semana a la Superfinanciera</h2>
+          <TasasSuperfinanciera />
+        </section>
+
         <section className='flex flex-col gap-3'>
-          <h2 className='font-semibold text-base'>Comparación por entidad</h2>
+          <h2 className='font-semibold text-base'>Condiciones publicadas por entidad</h2>
           <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
             {OPCIONES_LEASING.map((o) => (
               <article key={o.id} className='bg-backgroundDark rounded-xl p-4 flex flex-col gap-2 text-sm'>

@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { OPCIONES_LEASING, LIMITE_CANON, NOTA_SOBRE_PLANOS, canonLeasing, type OpcionLeasing } from '@/data/leasing';
+import { tasasDeEntidad } from '@/data/tasas-superfinanciera';
+import { useTasasLeasing } from '@/hooks/use-tasas-leasing';
 
 interface Props {
   /** Valor del inmueble en pesos colombianos, si se conoce. */
@@ -36,6 +38,8 @@ export function LeasingSimulator({ valorInicial }: Props) {
   const [anios, setAnios] = useState<number>(20);
   const [opcionPct, setOpcionPct] = useState<number>(10);
   const [ingreso, setIngreso] = useState<string>('');
+  const { datos: tasasSFC } = useTasasLeasing();
+  const reportadas = tasasDeEntidad(tasasSFC, entidad.nombreSuperfinanciera);
 
   function elegirEntidad(id: string) {
     setEntidadId(id);
@@ -92,6 +96,22 @@ export function LeasingSimulator({ valorInicial }: Props) {
         </Campo>
         <Campo etiqueta='Tasa efectiva anual (%)'>
           <input className={claseInput} type='number' step={0.01} min={0} value={tasa} onChange={(e) => setTasa(Number(e.target.value))} />
+          {tasasSFC && (
+            <span className='opacity-70'>
+              {reportadas.length > 0 ? (
+                <>
+                  Reportada a la Superfinanciera (semana al {tasasSFC.corte}):{' '}
+                  {reportadas.map((t) => (
+                    <button key={t.segmento} type='button' className='underline mr-2' onClick={() => setTasa(t.tasa)}>
+                      {t.segmento} {t.tasa.toFixed(2)} %
+                    </button>
+                  ))}
+                </>
+              ) : (
+                <>Sin desembolsos de leasing reportados a la Superfinanciera en la semana al {tasasSFC.corte}.</>
+              )}
+            </span>
+          )}
         </Campo>
         <Campo etiqueta={`Plazo: ${anios} años`}>
           <input type='range' min={5} max={30} step={1} value={anios} onChange={(e) => setAnios(Number(e.target.value))} />
