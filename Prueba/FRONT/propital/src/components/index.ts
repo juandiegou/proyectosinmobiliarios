@@ -8,4 +8,3 @@ export { Avatar } from './avatar';
 export { Phone } from './phone';
 export { Loader } from './loader';
 export { Properties } from './map';
-export { Filter } from './filter';

@@ -1,4 +1,6 @@
 /** @type {import('tailwindcss').Config} */
+const colores = require('tailwindcss/colors');
+
 module.exports = {
   content: [
       './src/pages/**/*.{js,ts,jsx,tsx}',
@@ -39,7 +41,16 @@ module.exports = {
               600: '#3758C4',
               700: '#344A91',
               800: '#1A2A5E',
+              900: '#14204A',
           },
+          // Colores de estado (alertas, avisos, errores) que usa la app.
+          amber: colores.amber,
+          red: colores.red,
+          green: colores.green,
+          sky: colores.sky,
+          gray: colores.gray,
+          black: colores.black,
+          current: 'currentColor',
           transparent: 'transparent',
       },
   },

@@ -9,6 +9,7 @@ import {
   listarSeguimiento,
   type Seguimiento,
 } from '@/services/seguimiento';
+import { descargarIcs } from '@/utils/calendario';
 
 // Una sola carga por visita, compartida entre todas las tarjetas.
 let cache: Promise<Record<string, Seguimiento>> | null = null;
@@ -50,7 +51,7 @@ export function tonoEstado(estado?: string): 'neutro' | 'azul' | 'verde' | 'amba
 }
 
 /** Editor de visitas y notas de un arriendo u oferta. Solo se muestra al administrador. */
-export function SeguimientoEditor({ tipo, refId }: { tipo: 'arriendo' | 'oferta'; refId: string }) {
+export function SeguimientoEditor({ tipo, refId, titulo, lugar, enlace }: { tipo: 'arriendo' | 'oferta'; refId: string; titulo?: string; lugar?: string; enlace?: string }) {
   const { rol, listo } = useSesion();
   const { addToast } = useToast();
   const todos = useSeguimientos();
@@ -120,9 +121,28 @@ export function SeguimientoEditor({ tipo, refId }: { tipo: 'arriendo' | 'oferta'
             ))}
           </div>
         </fieldset>
-        <button onClick={guardar} disabled={ocupado} className={`${claseBotonPrimario} sm:col-span-2 justify-self-start`}>
-          Guardar
-        </button>
+        <div className='sm:col-span-2 flex gap-2 flex-wrap'>
+          <button onClick={guardar} disabled={ocupado} className={claseBotonPrimario}>
+            Guardar
+          </button>
+          {s.fecha_visita && (
+            <button
+              type='button'
+              className='rounded-lg px-3 py-2 text-sm font-medium border border-white/30 hover:border-white/60'
+              onClick={() =>
+                descargarIcs({
+                  titulo: `Visita: ${titulo ?? (tipo === 'arriendo' ? 'arriendo' : 'proyecto')}`,
+                  fechaHora: s.fecha_visita!,
+                  lugar,
+                  descripcion: [s.notas, s.pros && `A favor: ${s.pros}`, s.contras && `En contra: ${s.contras}`].filter(Boolean).join('\n'),
+                  enlace,
+                })
+              }
+            >
+              📅 Agregar al calendario
+            </button>
+          )}
+        </div>
       </div>
     </details>
   );

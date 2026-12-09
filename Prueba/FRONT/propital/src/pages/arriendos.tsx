@@ -14,6 +14,7 @@ import { dentroDelTope, enBarrioPreferido } from '@/services/novedades';
 import { aNumero, pesos } from '@/utils/finanzas';
 import { textoDistancia, textoPresupuesto } from '@/utils/presupuesto';
 import { exportarArriendos } from '@/utils/exportar';
+import { TiempoDesplazamiento } from '@/components/tiempo-desplazamiento';
 
 const admin = (a: Arriendo) =>
   a.administracion === 'incluida' ? 'incluida' : a.administracion === 'no publicada' ? 'no publicada' : pesos(a.administracion);
@@ -197,6 +198,7 @@ export default function Arriendos() {
                     </p>
                     {presupuesto && <p className='text-xs text-sky-300'>{presupuesto}</p>}
                     {distancia && <p className='text-xs opacity-70'>📍 {distancia}</p>}
+                    <TiempoDesplazamiento coords={a.ubicacion ? [a.ubicacion.latitude, a.ubicacion.longitude] : null} aproximado={a.ubicacion_fuente !== 'anuncio'} />
                     <p className='text-xs opacity-60'>
                       {a.anunciante ? `${a.anunciante} · ` : ''}Publicado: {a.publicado ?? 'no revisado'} · Visto desde {a.visto_primera_vez} · Revisado {a.ultima_revision}
                     </p>
@@ -214,7 +216,7 @@ export default function Arriendos() {
                     </div>
                   </details>
 
-                  <SeguimientoEditor tipo='arriendo' refId={a.id} />
+                  <SeguimientoEditor tipo='arriendo' refId={a.id} titulo={`${a.tipo} en ${a.barrio}`} lugar={`${a.barrio}, Manizales`} enlace={a.enlaces[0]?.url} />
 
                   <div className='flex gap-2 flex-wrap items-center text-xs'>
                     <button onClick={() => decidir(a, 'Me interesa')} className={`rounded-lg px-3 py-1 border ${a.decision === 'Me interesa' ? 'bg-amber-600 border-amber-600' : 'border-white/30'}`}>

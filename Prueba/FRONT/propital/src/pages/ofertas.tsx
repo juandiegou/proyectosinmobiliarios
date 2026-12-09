@@ -48,7 +48,7 @@ export default function Ofertas() {
     >
       {municipios.length > 2 && <Pestanas opciones={municipios.map((m) => ({ valor: m, texto: m }))} valor={municipio} onCambio={setMunicipio} />}
 
-      {abierta && <PropertyPanel property={abierta} onClose={() => setAbierta(null)} monedaElegida='COP' tasas={null} />}
+      {abierta && <PropertyPanel property={abierta} onClose={() => setAbierta(null)} />}
 
       {cargando ? (
         <SkeletonLista />

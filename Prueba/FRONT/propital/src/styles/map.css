@@ -139,3 +139,20 @@
     opacity: 1;
     transition: opacity 0.2s;
 }
+
+/* Popup del mapa con los colores de la app */
+.popup-mapa .mapboxgl-popup-content {
+    background: #0B0E14;
+    color: #E1E8F5;
+    border-radius: 0.75rem;
+    padding: 0.75rem 0.9rem;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+.popup-mapa .mapboxgl-popup-tip {
+    border-top-color: #0B0E14 !important;
+}
+.popup-mapa .mapboxgl-popup-close-button {
+    color: #fff;
+    font-size: 16px;
+    padding: 2px 6px;
+}

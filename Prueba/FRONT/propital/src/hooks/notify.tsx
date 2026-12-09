@@ -31,6 +31,7 @@ export function ToastProvider({
                 closeOnClick= {true}
                 pauseOnHover= {true}
                 draggable= {true}
+                theme='dark'
             />
             {children}
         </>

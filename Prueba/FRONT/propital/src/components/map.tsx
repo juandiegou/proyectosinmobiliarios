@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import Map, { Marker, type MapRef } from 'react-map-gl';
+import Map, { Marker, Popup, type MapRef } from 'react-map-gl';
 import type { ElementoMapa } from '@/services/elementos-mapa';
 
 export const COLORES = { propiedad: '#111827', oferta: '#16a34a', arriendo: '#ea580c', seleccion: '#2563eb' };
@@ -31,10 +31,13 @@ interface Props {
     lugar?: { nombre: string; latitude: number; longitude: number } | null;
     /** Si se pasa, un toque en el mapa devuelve las coordenadas (para elegir el lugar). */
     onTocarMapa?: (latitude: number, longitude: number) => void;
+    /** Contenido del popup del elemento seleccionado (se dibuja sobre su punto). */
+    popup?: React.ReactNode;
+    onCerrarPopup?: () => void;
 }
 
 /** Mapa centrado en Manizales con propiedades, ofertas y arriendos. */
-export const Properties = forwardRef<MapRef, Props>(function Properties({ elementos, seleccion, onSeleccionar, lugar, onTocarMapa }, ref) {
+export const Properties = forwardRef<MapRef, Props>(function Properties({ elementos, seleccion, onSeleccionar, lugar, onTocarMapa, popup, onCerrarPopup }, ref) {
     return (
         <div className='map h-full'>
             <Map
@@ -72,6 +75,24 @@ export const Properties = forwardRef<MapRef, Props>(function Properties({ elemen
                         </Marker>
                     );
                 })}
+                {(() => {
+                    const e = elementos.find((x) => x.clave === seleccion);
+                    if (!e?.coords || !popup) return null;
+                    return (
+                        <Popup
+                            longitude={e.coords[1]}
+                            latitude={e.coords[0]}
+                            anchor='bottom'
+                            offset={14}
+                            closeOnClick={false}
+                            onClose={onCerrarPopup}
+                            maxWidth='260px'
+                            className='popup-mapa'
+                        >
+                            {popup}
+                        </Popup>
+                    );
+                })()}
             </Map>
         </div>
     );
