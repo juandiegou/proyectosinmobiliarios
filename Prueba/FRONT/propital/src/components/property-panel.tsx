@@ -98,6 +98,9 @@ export function PropertyPanel({ property, onClose, monedaElegida, tasas }: Props
             <p className='opacity-80 text-xs'>
               Vista por primera vez el {property.primera_vez_vista ?? 'sin fecha'} · última revisión {property.ultima_vez_vista ?? 'sin fecha'}. No se publica ni se separa desde esta app: confirma precio y disponibilidad en la fuente.
             </p>
+            {property.ubicacion_aproximada && (
+              <p className='text-xs text-amber-300'>Ubicación aproximada en el mapa: centro del {property.ubicacion_fuente === 'municipio' ? 'municipio' : 'barrio'}, no la dirección exacta.</p>
+            )}
             {property.fuente_url && (
               <a href={property.fuente_url} target='_blank' rel='noopener noreferrer' className='underline text-xs'>Ver en la fuente</a>
             )}

@@ -25,6 +25,8 @@ export interface Property extends Location{
     /** Solo en ofertas encontradas por la búsqueda semanal. */
     origen?: string,
     fuente_url?: string,
+    ubicacion_aproximada?: boolean,
+    ubicacion_fuente?: 'anuncio' | 'barrio' | 'municipio' | null,
     primera_vez_vista?: string,
     ultima_vez_vista?: string,
     separacion?: { monto: number, dias_vencimiento: number, devolucion_pct: number } | null,
