@@ -1,0 +1,27 @@
+name: Pruebas del frente
+
+on:
+  pull_request:
+    branches: [ "main" ]
+    paths: [ "Prueba/FRONT/propital/**", ".github/workflows/pruebas-frente.yml" ]
+  push:
+    branches: [ "main" ]
+    paths: [ "Prueba/FRONT/propital/**" ]
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Prueba/FRONT/propital
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build

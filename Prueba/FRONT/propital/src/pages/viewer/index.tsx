@@ -13,6 +13,7 @@ import { geocodificar } from '@/services/parametros';
 import { distanciaKm } from '@/utils/finanzas';
 import { BotonComparar } from '@/components/boton-comparar';
 import { useToast } from '@/hooks';
+import { TiempoDesplazamiento } from '@/components/tiempo-desplazamiento';
 
 const pesos = (n: number) =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(Math.round(n));
@@ -262,6 +263,7 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
               : `canon ${pesos(elegido.arriendo.canon)} + administración no publicada`}
           </p>
           {elegido.aproximado && <p className='text-xs text-amber-300'>Ubicación aproximada: centro del barrio, no la dirección exacta.</p>}
+          <TiempoDesplazamiento coords={elegido.coords} aproximado={elegido.aproximado} />
           {elegido.arriendo.notas && <p className='text-xs opacity-80'>{elegido.arriendo.notas}</p>}
           <div className='flex gap-3 flex-wrap text-xs'>
             {elegido.arriendo.enlaces.map((l) => (

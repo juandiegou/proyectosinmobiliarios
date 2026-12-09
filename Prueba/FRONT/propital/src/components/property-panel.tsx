@@ -15,6 +15,7 @@ import { BotonComparar } from './boton-comparar';
 import { usePreferencias } from '@/hooks/use-preferencias';
 import { getCoordinates } from '@/services/property-service';
 import { textoDistancia } from '@/utils/presupuesto';
+import { TiempoDesplazamiento } from './tiempo-desplazamiento';
 
 interface Props {
   property: Property;
@@ -123,7 +124,8 @@ export function PropertyPanel({ property, onClose }: Props) {
         <p className='text-sm opacity-80 break-words'>{property.description}</p>
 
         {distancia && <p className='text-xs opacity-70'>📍 {distancia}</p>}
-        {externa && <SeguimientoEditor tipo='oferta' refId={String(property.id)} />}
+        <TiempoDesplazamiento coords={getCoordinates(property)} aproximado={!!property.ubicacion_aproximada} />
+        {externa && <SeguimientoEditor tipo='oferta' refId={String(property.id)} titulo={property.address} lugar={property.address} enlace={property.fuente_url} />}
 
         <details className='border border-white/20 rounded-lg p-3'>
           <summary className='cursor-pointer text-sm font-medium'>Simular leasing habitacional</summary>
