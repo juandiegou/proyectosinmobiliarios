@@ -26,6 +26,7 @@ export function Navbar() {
                 <Link href='/'>Inicio</Link>
                 <Link href='/ofertas' className='text-sm'>Ofertas de vivienda</Link>
                 <Link href='/leasing' className='text-sm'>Leasing habitacional</Link>
+                {listo && rol === 'admin' && <Link href='/arriendos' className='text-sm'>Mis arriendos</Link>}
             </div>
             {listo && (
                 <div className='flex flex-row items-center gap-4 text-sm'>

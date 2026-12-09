@@ -1,9 +1,11 @@
 import Head from 'next/head';
 import { LeasingSimulator } from '@/components/leasing-simulator';
 import { TasasSuperfinanciera } from '@/components/tasas-superfinanciera';
-import { BENEFICIO_TRIBUTARIO, FECHA_REVISION, OPCIONES_LEASING } from '@/data/leasing';
+import { BENEFICIO_TRIBUTARIO } from '@/data/leasing';
+import { useOpcionesLeasing } from '@/hooks/use-opciones-leasing';
 
 export default function Leasing() {
+  const { opciones: OPCIONES_LEASING, fecha: FECHA_REVISION, origen } = useOpcionesLeasing();
   return (
     <main className='min-h-full bg-background p-3 md:p-6'>
       <Head>
@@ -13,7 +15,7 @@ export default function Leasing() {
         <header className='flex flex-col gap-1'>
           <h1 className='text-xl font-semibold'>Opciones de leasing habitacional</h1>
           <p className='text-sm opacity-70'>
-            Datos públicos revisados el {FECHA_REVISION}. Son una referencia: confirma tasa, porcentaje financiado y requisitos con cada entidad antes de decidir.
+            {origen === 'busqueda' ? 'Condiciones verificadas por la búsqueda semanal' : 'Datos públicos revisados'} el {FECHA_REVISION}. Son una referencia: confirma tasa, porcentaje financiado y requisitos con cada entidad antes de decidir.
           </p>
         </header>
 
