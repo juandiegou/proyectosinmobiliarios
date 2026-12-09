@@ -10,6 +10,8 @@ import { agregarFavorito, listarFavoritos, quitarFavorito } from '@/services/fav
 import { separar } from '@/services/separaciones';
 import { ApiError } from '@/services/api';
 import { Spinner } from './loader';
+import { LeasingSimulator } from './leasing-simulator';
+import { convertir } from '@/services/currency';
 
 interface Props {
   property: Property;
@@ -73,6 +75,15 @@ export function PropertyPanel({ property, onClose, monedaElegida, tasas }: Props
 
   const boton = 'rounded-lg p-2.5 text-sm font-medium disabled:opacity-60';
 
+  // Precio en pesos para el simulador de leasing (si la moneda original no es COP, se convierte con las tasas del día).
+  const monedaOriginal: string | undefined = property.details?.moneda;
+  const precioCOP =
+    !monedaOriginal || monedaOriginal === 'COP'
+      ? property.price
+      : tasas
+        ? convertir(property.price, monedaOriginal, 'COP', tasas)
+        : null;
+
   return (
     <section className='w-full max-w-3xl mx-auto bg-backgroundDark text-white rounded-xl p-4 flex flex-col gap-4 md:flex-row'>
       <div className='flex flex-col gap-2 md:w-1/2 min-w-0'>
@@ -89,6 +100,14 @@ export function PropertyPanel({ property, onClose, monedaElegida, tasas }: Props
         {dato('Área', `${property.size_sqft} m²`)}
         {dato('Terreno', property.terrain_type)}
         <p className='text-sm opacity-80 break-words'>{property.description}</p>
+
+        <details className='border border-white/20 rounded-lg p-3'>
+          <summary className='cursor-pointer text-sm font-medium'>Simular leasing habitacional</summary>
+          <div className='pt-3'>
+            <LeasingSimulator key={property.id} valorInicial={precioCOP} />
+            <Link href='/leasing' className='text-xs underline opacity-80'>Ver todas las opciones de leasing</Link>
+          </div>
+        </details>
 
         {listo && (
           <div className='flex flex-col gap-2 pt-2'>
