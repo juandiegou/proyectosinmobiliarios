@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
-import { OPCIONES_LEASING, LIMITE_CANON, NOTA_SOBRE_PLANOS, canonLeasing, type OpcionLeasing } from '@/data/leasing';
+import { LIMITE_CANON, NOTA_SOBRE_PLANOS, canonLeasing, type OpcionLeasing } from '@/data/leasing';
+import { useOpcionesLeasing } from '@/hooks/use-opciones-leasing';
+import { useArriendoReferencia } from '@/hooks/use-arriendo-referencia';
 import { tasasDeEntidad } from '@/data/tasas-superfinanciera';
 import { useTasasLeasing } from '@/hooks/use-tasas-leasing';
 
@@ -29,6 +31,8 @@ function Campo({ etiqueta, children }: { etiqueta: string; children: React.React
 const claseInput = 'bg-background border border-white/30 rounded-lg p-2 text-sm w-full focus:border-blue-500 focus:outline-none';
 
 export function LeasingSimulator({ valorInicial }: Props) {
+  const { opciones: OPCIONES_LEASING } = useOpcionesLeasing();
+  const arriendoRef = useArriendoReferencia();
   const [entidadId, setEntidadId] = useState<string>(OPCIONES_LEASING[0].id);
   const entidad: OpcionLeasing = OPCIONES_LEASING.find((o) => o.id === entidadId) ?? OPCIONES_LEASING[0];
 
@@ -134,6 +138,20 @@ export function LeasingSimulator({ valorInicial }: Props) {
           {r.pctIngreso !== null && fila('Canon frente a tu ingreso', `${r.pctIngreso.toFixed(1)} %`)}
           {fila('Ingreso mínimo si el límite es 30 %', pesos(r.ingresoMin30))}
           {fila('Ingreso mínimo si el límite es 40 %', pesos(r.ingresoMin40))}
+          {arriendoRef && arriendoRef.cantidad > 0 && (
+            <>
+              {fila(`Tu arriendo de referencia (promedio de ${arriendoRef.cantidad} marcados ⭐)`, pesos(arriendoRef.promedio))}
+              {fila(
+                r.canon >= arriendoRef.promedio ? 'Pagarías de más con leasing' : 'Pagarías de menos con leasing',
+                `${pesos(Math.abs(r.canon - arriendoRef.promedio))} al mes`,
+                true,
+              )}
+              <p className='text-xs opacity-60'>El canon no incluye seguros ni administración del edificio; el arriendo de referencia sí incluye administración.</p>
+            </>
+          )}
+          {arriendoRef && arriendoRef.cantidad === 0 && (
+            <p className='text-xs opacity-60'>Marca arriendos con ⭐ en Mis arriendos para compararlos con este canon.</p>
+          )}
           <p className='text-xs opacity-60 pt-1'>
             Cálculo propio sin seguros ni gastos de escrituración. No es una oferta ni una preaprobación: la tasa y el monto los define la entidad.
           </p>
