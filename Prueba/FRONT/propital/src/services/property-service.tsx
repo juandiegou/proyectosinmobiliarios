@@ -26,7 +26,8 @@ function formatear(monto: number, moneda: string) {
 
 /** Muestra el precio en la moneda elegida; si no hay tasa, muestra el precio original. */
 export function formatPrice(price: number, monedaOriginal: string | undefined, monedaElegida: string, tasas: Tasas | null) {
-  if (!monedaOriginal) return String(price);
+  // Todas las propiedades actuales están en pesos colombianos.
+  if (!monedaOriginal) monedaOriginal = 'COP';
   if (!tasas || monedaElegida === monedaOriginal) return formatear(price, monedaOriginal);
   const convertido = convertir(price, monedaOriginal, monedaElegida, tasas);
   if (convertido === null) return formatear(price, monedaOriginal);
