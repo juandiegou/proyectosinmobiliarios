@@ -85,6 +85,7 @@ export const Properties = forwardRef<MapRef, Props>(function Properties({ elemen
                             anchor='bottom'
                             offset={14}
                             closeOnClick={false}
+                            focusAfterOpen={false}
                             onClose={onCerrarPopup}
                             maxWidth='260px'
                             className='popup-mapa'
