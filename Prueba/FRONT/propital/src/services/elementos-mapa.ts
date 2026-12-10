@@ -1,6 +1,7 @@
 import type { Property } from '@/types';
 import type { Arriendo } from './arriendos';
 import { getCoordinates } from './property-service';
+import { zonaDeDireccion } from '@/utils/lista-resultados';
 
 /** Todo lo que se muestra en el mapa de inicio, con una forma común para el mapa y la lista. */
 export interface ElementoMapa {
@@ -14,6 +15,13 @@ export interface ElementoMapa {
   coords: [number, number] | null;
   aproximado: boolean;
   destacado: boolean;
+  /** Datos para filtrar, ordenar y agrupar la lista. */
+  habitaciones: number | null;
+  area: number | null;
+  /** Barrio o sector (en arriendos, el barrio del anuncio). */
+  zona: string;
+  /** Primera vez que se vio (AAAA-MM-DD), para ordenar por "más nuevos". */
+  fecha: string | null;
   propiedad?: Property;
   arriendo?: Arriendo;
 }
@@ -36,6 +44,10 @@ export function desdePropiedad(p: Property): ElementoMapa {
     coords: getCoordinates(p),
     aproximado: !!p.ubicacion_aproximada,
     destacado: false,
+    habitaciones: p.bedrooms || null,
+    area: p.size_sqft || null,
+    zona: p.details?.barrio || p.details?.municipio || zonaDeDireccion(p.address),
+    fecha: p.primera_vez_vista ?? p.ultima_vez_vista ?? null,
     propiedad: p,
   };
 }
@@ -58,6 +70,10 @@ export function desdeArriendo(a: Arriendo): ElementoMapa {
     coords: a.ubicacion ? [a.ubicacion.latitude, a.ubicacion.longitude] : null,
     aproximado: a.ubicacion_fuente !== 'anuncio',
     destacado: a.decision === 'Me interesa',
+    habitaciones: a.habitaciones ?? null,
+    area: a.area_m2 ?? null,
+    zona: a.barrio?.trim() || 'Sin zona',
+    fecha: a.visto_primera_vez ?? null,
     arriendo: a,
   };
 }

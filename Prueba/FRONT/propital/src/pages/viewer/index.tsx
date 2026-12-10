@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { MapRef } from 'react-map-gl';
 import { Properties, Punto, Grupo, COLORES } from '@/components/map';
@@ -13,6 +13,8 @@ import { geocodificar } from '@/services/parametros';
 import { distanciaKm } from '@/utils/finanzas';
 import { BotonComparar } from '@/components/boton-comparar';
 import { TiempoDesplazamiento } from '@/components/tiempo-desplazamiento';
+import { BarraFiltros, ListaResultados } from '@/components/lista-resultados';
+import { FILTROS_VACIOS, filtrar, filtrosActivos, ordenar, zonasDisponibles, type Filtros, type Orden } from '@/utils/lista-resultados';
 
 const pesos = (n: number) =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(Math.round(n));
@@ -25,7 +27,9 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
   const mapa = useRef<MapRef>(null);
   const [arriendos, setArriendos] = useState<ElementoMapa[]>([]);
   const [modo, setModo] = useState<Modo>('todo');
-  const [precioMax, setPrecioMax] = useState('');
+  const [filtros, setFiltros] = useState<Filtros>(FILTROS_VACIOS);
+  // En el celular se ve una cosa a la vez: el mapa o la lista.
+  const [vistaMovil, setVistaMovil] = useState<'mapa' | 'lista'>('lista');
   const [seleccion, setSeleccion] = useState<string | null>(null);
   // La ficha completa solo se abre con "Ver detalle"; al elegir basta el popup y el aviso.
   const [verFicha, setVerFicha] = useState(false);
@@ -41,7 +45,7 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
   const [eligiendo, setEligiendo] = useState(false);
   const [buscando, setBuscando] = useState(false);
   const [errorLugar, setErrorLugar] = useState<string | null>(null);
-  const [orden, setOrden] = useState<'precio' | 'cercania'>('precio');
+  const [orden, setOrden] = useState<Orden>('relevancia');
   const [verLugar, setVerLugar] = useState(false);
 
   const distancia = (e: ElementoMapa) =>
@@ -76,18 +80,27 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
     [properties.data],
   );
 
-  const tope = Number(precioMax.replace(/\D/g, '')) || null;
-  const visibles = useMemo(() => {
-    const base = modo === 'compra' ? compra : modo === 'arriendo' ? arriendos : [...compra, ...arriendos];
-    return base
-      .filter((e) => !tope || (e.precio !== null && e.precio <= tope))
-      .sort((a, b) =>
-        orden === 'cercania' && prefs.lugar
-          ? (distancia(a) ?? Infinity) - (distancia(b) ?? Infinity)
-          : Number(b.destacado) - Number(a.destacado) || (a.precio ?? Infinity) - (b.precio ?? Infinity),
-      );
+  // El texto se aplica con un pequeño retraso para que escribir no trabe el mapa.
+  const texto = useDeferredValue(filtros.texto);
+  const base = useMemo(
+    () => (modo === 'compra' ? compra : modo === 'arriendo' ? arriendos : [...compra, ...arriendos]),
+    [modo, compra, arriendos],
+  );
+  const ordenEfectivo: Orden = orden === 'cercania' && !prefs.lugar ? 'relevancia' : orden;
+  const visibles = useMemo(
+    () => ordenar(filtrar(base, { ...filtros, texto }), ordenEfectivo, distancia),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modo, compra, arriendos, tope, orden, prefs.lugar]);
+    [base, filtros, texto, ordenEfectivo, prefs.lugar],
+  );
+  const zonas = useMemo(() => zonasDisponibles(base), [base]);
+  const hayFiltros = filtrosActivos(filtros) > 0;
+
+  const esCelular = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
+  function mostrarMapa() {
+    setVistaMovil('mapa');
+    // El mapa estaba oculto: hay que recalcular su tamaño al mostrarlo.
+    setTimeout(() => mapa.current?.resize(), 30);
+  }
 
   const elegido = visibles.find((e) => e.clave === seleccion) ?? null;
 
@@ -118,7 +131,14 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
     setSeleccion(clave);
     setVerFicha(false);
     const e = visibles.find((x) => x.clave === clave);
-    if (mover && e?.coords) mapa.current?.flyTo({ center: [e.coords[1], e.coords[0]], zoom: 15 });
+    if (mover && e?.coords) {
+      if (esCelular() && vistaMovil === 'lista') {
+        mostrarMapa();
+        setTimeout(() => mapa.current?.flyTo({ center: [e.coords![1], e.coords![0]], zoom: 15 }), 80);
+      } else {
+        mapa.current?.flyTo({ center: [e.coords[1], e.coords[0]], zoom: 15 });
+      }
+    }
     // Un solo aviso a la vez: el nuevo reemplaza al anterior.
     setAviso(e ? clave : null);
   }
@@ -138,38 +158,35 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
   return (
     <main className='min-h-full bg-background p-2 md:p-4 flex flex-col gap-3 text-white'>
       <div className='flex flex-col gap-2 text-sm'>
-        <div className='flex flex-wrap items-center gap-2'>
-          {modos.map((m) => (
-            <button
-              key={m.valor}
-              onClick={() => setModo(m.valor)}
-              className={`rounded-full px-3 py-1 border ${modo === m.valor ? 'border-blue-500 bg-blue-900/40' : 'border-white/30'}`}
-            >
-              {m.texto}
-            </button>
-          ))}
-          <input
-            inputMode='numeric'
-            value={precioMax}
-            onChange={(e) => setPrecioMax(e.target.value)}
-            placeholder='Precio máx.'
-            aria-label='Precio máximo'
-            className='bg-backgroundDark border border-white/30 rounded-full px-3 py-1 w-32'
-          />
-          <button
-            onClick={() => setVerLugar((x) => !x)}
-            aria-expanded={verLugar}
-            className={`rounded-full px-3 py-1 border truncate max-w-[12rem] ${prefs.lugar ? 'border-white/30' : 'border-dashed border-white/40 opacity-80'}`}
-          >
-            📍 {prefs.lugar ? prefs.lugar.nombre : 'Mi lugar'}
-          </button>
-          {prefs.lugar && (
-            <select value={orden} onChange={(e) => setOrden(e.target.value as 'precio' | 'cercania')} aria-label='Orden' className='bg-backgroundDark border border-white/30 rounded-full px-2 py-1'>
-              <option value='precio'>Por precio</option>
-              <option value='cercania'>Por cercanía</option>
-            </select>
-          )}
-        </div>
+        <BarraFiltros
+          filtros={filtros}
+          onCambio={setFiltros}
+          zonas={zonas}
+          hayDestacados={base.some((e) => e.destacado)}
+          extra={
+            <>
+              <div className='flex rounded-full border border-white/25 overflow-hidden' role='group' aria-label='Tipo de operación'>
+                {modos.map((m) => (
+                  <button
+                    key={m.valor}
+                    onClick={() => setModo(m.valor)}
+                    aria-pressed={modo === m.valor}
+                    className={`px-3 min-h-[36px] ${modo === m.valor ? 'bg-blue-700 text-white' : 'hover:bg-white/10'}`}
+                  >
+                    {m.texto}
+                  </button>
+                ))}
+              </div>
+              <button
+                onClick={() => setVerLugar((x) => !x)}
+                aria-expanded={verLugar}
+                className={`rounded-full px-3 min-h-[36px] border truncate max-w-[12rem] ${prefs.lugar ? 'border-white/25' : 'border-dashed border-white/40 opacity-80'}`}
+              >
+                📍 {prefs.lugar ? prefs.lugar.nombre : 'Mi lugar'}
+              </button>
+            </>
+          }
+        />
         {verLugar && (
           <div className='flex items-center gap-2 flex-wrap bg-backgroundDark rounded-xl p-3'>
             <input
@@ -194,8 +211,19 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
         )}
       </div>
 
-      <div className='flex flex-col md:grid md:grid-cols-[65%_1fr] gap-3'>
-        <div className='md:col-start-1 md:row-start-1 h-[48vh] md:h-[72vh] relative'>
+      <div className='md:hidden sticky top-0 z-30 -mx-2 px-2 py-1.5 bg-background/95 backdrop-blur'>
+        <div className='grid grid-cols-2 rounded-full border border-white/25 overflow-hidden text-sm' role='tablist' aria-label='Ver como'>
+          <button role='tab' aria-selected={vistaMovil === 'lista'} onClick={() => setVistaMovil('lista')} className={`min-h-[40px] ${vistaMovil === 'lista' ? 'bg-blue-700 text-white' : ''}`}>
+            ☰ Lista ({visibles.length})
+          </button>
+          <button role='tab' aria-selected={vistaMovil === 'mapa'} onClick={mostrarMapa} className={`min-h-[40px] ${vistaMovil === 'mapa' ? 'bg-blue-700 text-white' : ''}`}>
+            🗺 Mapa
+          </button>
+        </div>
+      </div>
+
+      <div className='flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_minmax(22rem,38%)] gap-3'>
+        <div className={`md:col-start-1 md:row-start-1 h-[70vh] md:h-[76vh] relative ${vistaMovil === 'lista' ? 'hidden md:block' : ''}`}>
           {aviso && elegido && elegido.clave === aviso && (
             <div role='status' className='absolute z-20 bottom-2 left-2 right-2 md:left-auto md:w-80 bg-backgroundDark/95 border border-blue-700 rounded-xl shadow-lg p-3 flex gap-3 items-start text-sm'>
               <span aria-hidden className='text-sky-400'>ℹ️</span>
@@ -277,39 +305,33 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
           </section>
         )}
         </div>
-        <aside className='md:col-start-2 md:row-start-1 md:h-[72vh] overflow-y-auto flex flex-col gap-2'>
-          <p className='text-xs opacity-70'>
-            {visibles.length} {visibles.length === 1 ? 'resultado' : 'resultados'}
-            {visibles.some((e) => !e.coords) && ` · ${visibles.filter((e) => !e.coords).length} sin ubicación en el mapa`}
-            {visibles.some((e) => e.coords && e.aproximado) && ` · ${visibles.filter((e) => e.coords && e.aproximado).length} con ubicación aproximada (centro del barrio)`}
-          </p>
-          {visibles.length === 0 && (
-            <p className='text-sm opacity-70'>
-              No hay resultados. Las ofertas llegan con la búsqueda de cada viernes{esAdmin ? ' y los arriendos con la de cada mañana' : ''}.
+        <aside
+          aria-label='Resultados'
+          className={`md:col-start-2 md:row-start-1 md:h-[76vh] md:overflow-y-auto md:pr-1 flex-col gap-2 ${vistaMovil === 'mapa' ? 'hidden md:flex' : 'flex'}`}
+        >
+          {(visibles.some((e) => !e.coords) || visibles.some((e) => e.coords && e.aproximado)) && (
+            <p className='text-xs opacity-60 order-last md:order-none'>
+              {visibles.some((e) => !e.coords) && `${visibles.filter((e) => !e.coords).length} sin ubicación en el mapa. `}
+              {visibles.some((e) => e.coords && e.aproximado) && `${visibles.filter((e) => e.coords && e.aproximado).length} con ubicación aproximada (centro del barrio).`}
             </p>
           )}
-          {visibles.map((e) => (
-            <button
-              key={e.clave}
-              onClick={() => elegir(e.clave, true)}
-              className={`text-left bg-backgroundDark rounded-lg p-3 flex gap-3 items-start ${seleccion === e.clave ? 'ring-1 ring-blue-500' : ''}`}
-            >
-              <span className='pt-1'><Punto color={COLORES[e.tipo]} aproximado={e.aproximado} /></span>
-              <span className='flex flex-col gap-0.5 min-w-0 text-sm'>
-                <span className='font-medium truncate'>{e.destacado && '⭐ '}{e.titulo}</span>
-                <span>
-                  {e.precio !== null ? pesos(e.precio) : 'sin precio'}
-                  <span className='opacity-60'>{e.operacion === 'arriendo' ? ' / mes' : e.tipo === 'oferta' ? ' (desde)' : ''}</span>
-                </span>
-                {e.detalle && <span className='text-xs opacity-60 truncate'>{e.detalle}</span>}
-                {distancia(e) !== null && (
-                  <span className='text-xs opacity-60'>
-                    📍 {distancia(e)!.toLocaleString('es-CO', { maximumFractionDigits: 1 })} km{e.aproximado ? ' (aprox.)' : ''}
-                  </span>
-                )}
-              </span>
-            </button>
-          ))}
+          <ListaResultados
+            elementos={visibles}
+            total={base.length}
+            seleccion={seleccion}
+            onElegir={(c) => elegir(c, true)}
+            distancia={distancia}
+            hayLugar={!!prefs.lugar}
+            orden={ordenEfectivo}
+            onOrden={setOrden}
+            hayFiltros={hayFiltros}
+            onLimpiar={() => setFiltros(FILTROS_VACIOS)}
+            vacio={
+              <p className='opacity-70'>
+                No hay resultados. Las ofertas llegan con la búsqueda de cada viernes{esAdmin ? ' y los arriendos con la de cada mañana' : ''}.
+              </p>
+            }
+          />
         </aside>
       </div>
 
