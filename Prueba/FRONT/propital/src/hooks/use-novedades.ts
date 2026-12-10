@@ -8,7 +8,7 @@ import type { Property } from '@/types';
 
 /**
  * Novedades desde la última revisión del usuario (o de la última semana si nunca ha revisado).
- * Los arriendos solo se incluyen con sesión de administrador, porque son privados.
+ * Los arriendos solo se incluyen con sesión de administrador o de cliente: cada uno ve su propia búsqueda.
  */
 export function useNovedades() {
   const { rol, listo } = useSesion();
@@ -17,12 +17,12 @@ export function useNovedades() {
   const [ofertas, setOfertas] = useState<Property[]>([]);
   const [leasing, setLeasing] = useState<{ entidad: string; historial_tasa?: { fecha: string; tasa_ea: number | null }[] }[]>([]);
   const [cargando, setCargando] = useState(true);
-  const esAdmin = listo && rol === 'admin';
+  const conArriendos = listo && (rol === 'admin' || rol === 'cliente');
 
   useEffect(() => {
     if (!listo) return;
     Promise.all([
-      esAdmin ? listarArriendos().catch(() => null) : Promise.resolve(null),
+      conArriendos ? listarArriendos().catch(() => null) : Promise.resolve(null),
       apiFetch<{ data: Property[] }>('/getall').then((r) => r.data.filter((p) => p.estado === 'externa')).catch(() => []),
       apiFetch<{ data: { entidad: string; historial_tasa?: { fecha: string; tasa_ea: number | null }[] }[] }>('/leasing-condiciones')
         .then((r) => r.data)
@@ -33,7 +33,7 @@ export function useNovedades() {
       setLeasing(l);
       setCargando(false);
     });
-  }, [listo, esAdmin]);
+  }, [listo, conArriendos]);
 
   const desde = prefs.ultimaRevision ?? haceDias(7);
   const novedades: Novedad[] = useMemo(() => calcularNovedades(desde, arriendos, ofertas, leasing), [desde, arriendos, ofertas, leasing]);

@@ -1,4 +1,7 @@
-import { apiFetch } from './api';
+import { apiFetch, getRol } from './api';
+
+/** Los clientes tienen su propia búsqueda (/mis-arriendos); el administrador usa la de siempre. */
+export const esCliente = () => getRol() === 'cliente';
 
 export type Decision = 'Me interesa' | 'Descartado' | null;
 
@@ -35,7 +38,8 @@ export interface Arriendo {
 }
 
 export interface ListadoArriendos {
-  presupuesto: number;
+  /** Tope mensual (canon + administración). null: el cliente todavía no lo ha definido. */
+  presupuesto: number | null;
   barrios_preferidos: string[];
   /** Anuncios principales: los duplicados van dentro de su principal (`duplicados`). */
   arriendos: Arriendo[];
@@ -86,7 +90,7 @@ export function notaBarriosPortales(a: Arriendo): string | null {
 }
 
 export async function listarArriendos(): Promise<ListadoArriendos> {
-  const res = await apiFetch<{ data: Omit<ListadoArriendos, 'todos' | 'eliminados'> }>('/arriendos?incluir_eliminados=true');
+  const res = await apiFetch<{ data: Omit<ListadoArriendos, 'todos' | 'eliminados'> }>(esCliente() ? '/mis-arriendos' : '/arriendos?incluir_eliminados=true');
   const todos = res.data.arriendos.filter((a) => !a.eliminado);
   const eliminados = res.data.arriendos.filter((a) => a.eliminado);
   return { ...res.data, todos, eliminados, arriendos: agruparDuplicados(todos) };
@@ -112,14 +116,16 @@ export const ocultarArriendo = (clave: string) => cambiarArriendo(clave, { elimi
 
 export const recuperarArriendo = (clave: string) => cambiarArriendo(clave, { eliminado: false });
 
+const base = () => (esCliente() ? '/mis-arriendos' : '/admin/arriendos');
+
 export function decidirArriendo(id: string, decision: Decision) {
-  return apiFetch(`/admin/arriendos/${id}/decision`, { method: 'PATCH', body: JSON.stringify({ decision }) });
+  return apiFetch(`${base()}/${id}/decision`, { method: 'PATCH', body: JSON.stringify({ decision }) });
 }
 
 export function cambiarPresupuesto(presupuesto: number) {
-  return apiFetch('/admin/arriendos/presupuesto', { method: 'PATCH', body: JSON.stringify({ presupuesto }) });
+  return apiFetch(`${base()}/presupuesto`, { method: 'PATCH', body: JSON.stringify({ presupuesto }) });
 }
 
 export function cambiarBarriosPreferidos(barrios: string[]) {
-  return apiFetch('/admin/arriendos/barrios-preferidos', { method: 'PATCH', body: JSON.stringify({ barrios }) });
+  return apiFetch(`${base()}/barrios-preferidos`, { method: 'PATCH', body: JSON.stringify({ barrios }) });
 }

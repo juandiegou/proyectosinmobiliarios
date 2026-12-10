@@ -39,7 +39,7 @@ export function Navbar() {
     const enlaces = [
         { href: '/', texto: 'Mapa' },
         { href: '/ofertas', texto: 'Ofertas' },
-        ...(listo && rol === 'admin' ? [{ href: '/arriendos', texto: 'Mis arriendos' }] : []),
+        ...(listo && (rol === 'admin' || rol === 'cliente') ? [{ href: '/arriendos', texto: 'Mis arriendos' }] : []),
         { href: '/novedades', texto: 'Novedades', extra: contador },
         { href: '/comparar', texto: `Comparar${elegidos.length ? ` (${elegidos.length})` : ''}` },
         { href: '/calculadora', texto: 'Calculadora' },

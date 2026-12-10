@@ -10,12 +10,21 @@ import {
   type Seguimiento,
 } from '@/services/seguimiento';
 import { descargarIcs } from '@/utils/calendario';
+import { getToken } from '@/services/api';
 
-// Una sola carga por visita, compartida entre todas las tarjetas.
+// Una sola carga por visita y por sesión, compartida entre todas las tarjetas.
 let cache: Promise<Record<string, Seguimiento>> | null = null;
+let cacheToken: string | null = null;
 const oyentes = new Set<() => void>();
 
+/** El administrador sigue arriendos y ofertas; el cliente, solo sus arriendos. */
+const puedeSeguir = (rol: string | null, tipo?: 'arriendo' | 'oferta') => rol === 'admin' || (rol === 'cliente' && tipo !== 'oferta');
+
 function cargar(refrescar = false) {
+  if (cacheToken !== getToken()) {
+    cache = null;
+    cacheToken = getToken();
+  }
   if (!cache || refrescar) {
     cache = listarSeguimiento()
       .then((l) => Object.fromEntries(l.map((s) => [`${s.tipo}:${s.ref}`, s])))
@@ -27,12 +36,12 @@ function cargar(refrescar = false) {
   return cache;
 }
 
-/** Seguimiento guardado de todos los elementos (solo administrador). */
+/** Seguimiento guardado del usuario: el del administrador, o el propio de cada cliente. */
 export function useSeguimientos(): Record<string, Seguimiento> {
   const { rol, listo } = useSesion();
   const [datos, setDatos] = useState<Record<string, Seguimiento>>({});
   useEffect(() => {
-    if (!listo || rol !== 'admin') return;
+    if (!listo || !puedeSeguir(rol)) return;
     const actualizar = () => cargar().then(setDatos);
     actualizar();
     oyentes.add(actualizar);
@@ -50,7 +59,7 @@ export function tonoEstado(estado?: string): 'neutro' | 'azul' | 'verde' | 'amba
   return 'neutro';
 }
 
-/** Editor de visitas y notas de un arriendo u oferta. Solo se muestra al administrador. */
+/** Editor de visitas y notas de un arriendo u oferta. Lo ve el administrador; el cliente, solo en sus arriendos. */
 export function SeguimientoEditor({ tipo, refId, titulo, lugar, enlace }: { tipo: 'arriendo' | 'oferta'; refId: string; titulo?: string; lugar?: string; enlace?: string }) {
   const { rol, listo } = useSesion();
   const { addToast } = useToast();
@@ -63,7 +72,7 @@ export function SeguimientoEditor({ tipo, refId, titulo, lugar, enlace }: { tipo
     if (guardado) setS(guardado);
   }, [guardado]);
 
-  if (!listo || rol !== 'admin') return null;
+  if (!listo || !puedeSeguir(rol, tipo)) return null;
 
   async function guardar() {
     setOcupado(true);

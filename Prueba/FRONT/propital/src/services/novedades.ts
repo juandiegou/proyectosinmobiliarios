@@ -23,8 +23,8 @@ export function enBarrioPreferido(a: Arriendo, preferidos: string[]): boolean {
   return preferidos.some((p) => p.trim() && barrio.includes(normalizar(p.trim())));
 }
 
-export function dentroDelTope(a: Arriendo, tope: number): boolean {
-  return (a.total_mes ?? a.canon) <= tope;
+export function dentroDelTope(a: Arriendo, tope: number | null): boolean {
+  return tope !== null && (a.total_mes ?? a.canon) <= tope;
 }
 
 /** Fecha AAAA-MM-DD de hace n días. */

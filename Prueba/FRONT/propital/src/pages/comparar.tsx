@@ -39,7 +39,7 @@ export default function Comparar() {
 
   useEffect(() => {
     if (!listo) return;
-    if (rol === 'admin') listarArriendos().then((d) => setArriendos(d.arriendos)).catch(() => setArriendos([]));
+    if (rol === 'admin' || rol === 'cliente') listarArriendos().then((d) => setArriendos(d.arriendos)).catch(() => setArriendos([]));
     apiFetch<{ data: Property[] }>('/getall').then((r) => setProps(r.data)).catch(() => setProps([]));
   }, [listo, rol]);
 
@@ -118,7 +118,7 @@ export default function Comparar() {
         <Seccion>
           <p className='text-sm opacity-70'>
             Todavía no elegiste nada. Marca “Comparar” en <Link href='/' className='underline'>el mapa</Link>, <Link href='/ofertas' className='underline'>Ofertas</Link>
-            {rol === 'admin' && <> o <Link href='/arriendos' className='underline'>Mis arriendos</Link></>}.
+            {(rol === 'admin' || rol === 'cliente') && <> o <Link href='/arriendos' className='underline'>Mis arriendos</Link></>}.
           </p>
         </Seccion>
       ) : (
