@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { MapRef } from 'react-map-gl';
-import { Properties, Punto, COLORES } from '@/components/map';
+import { Properties, Punto, Grupo, COLORES } from '@/components/map';
 import { PropertyPanel } from '@/components/property-panel';
 import { requestAPI } from '@/request/axios-request';
 import { useSesion } from '@/hooks/use-sesion';
-import { listarArriendos } from '@/services/arriendos';
+import { listarArriendos, notaBarriosPortales } from '@/services/arriendos';
 import { desdeArriendo, desdePropiedad, type ElementoMapa } from '@/services/elementos-mapa';
 import { Property } from '@/types';
 import { usePreferencias } from '@/hooks/use-preferencias';
@@ -210,7 +210,8 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
             <span className='flex items-center gap-1'><Punto color={COLORES.oferta} aproximado={false} /> Oferta</span>
             <span className='flex items-center gap-1'><Punto color={COLORES.propiedad} aproximado={false} /> Propiedad</span>
             {esAdmin && <span className='flex items-center gap-1'><Punto color={COLORES.arriendo} aproximado={false} /> Arriendo</span>}
-            <span className='flex items-center gap-1'><Punto color='#9ca3af' aproximado /> Aproximada</span>
+            <span className='flex items-center gap-1'><Punto color='#9ca3af' aproximado /> Ubicación aproximada (centro del barrio)</span>
+            <span className='flex items-center gap-1'><Grupo cantidad={3} color='#9ca3af' aproximado /> Varios en el mismo punto: tócalo para verlos</span>
           </div>
           <Properties
             ref={mapa}
@@ -265,6 +266,7 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
             </p>
             {elegido.aproximado && <p className='text-xs text-amber-300'>Ubicación aproximada: centro del barrio, no la dirección exacta.</p>}
             <TiempoDesplazamiento coords={elegido.coords} aproximado={elegido.aproximado} />
+            {notaBarriosPortales(elegido.arriendo) && <p className='text-xs text-sky-300'>🔁 {notaBarriosPortales(elegido.arriendo)}</p>}
             {elegido.arriendo.notas && <p className='text-xs opacity-80'>{elegido.arriendo.notas}</p>}
             <div className='flex gap-3 flex-wrap text-xs'>
               {elegido.arriendo.enlaces.map((l) => (
@@ -279,6 +281,7 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
           <p className='text-xs opacity-70'>
             {visibles.length} {visibles.length === 1 ? 'resultado' : 'resultados'}
             {visibles.some((e) => !e.coords) && ` · ${visibles.filter((e) => !e.coords).length} sin ubicación en el mapa`}
+            {visibles.some((e) => e.coords && e.aproximado) && ` · ${visibles.filter((e) => e.coords && e.aproximado).length} con ubicación aproximada (centro del barrio)`}
           </p>
           {visibles.length === 0 && (
             <p className='text-sm opacity-70'>
