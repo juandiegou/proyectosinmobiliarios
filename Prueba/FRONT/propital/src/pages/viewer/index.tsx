@@ -27,6 +27,8 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
   const conArriendos = listo && (rol === 'admin' || rol === 'cliente');
   const mapa = useRef<MapRef>(null);
   const [arriendos, setArriendos] = useState<ElementoMapa[]>([]);
+  // Cliente que todavía no ha definido su tope: ve todos los anuncios y se le avisa que lo defina.
+  const [sinTope, setSinTope] = useState(false);
   const [modo, setModo] = useState<Modo>('todo');
   const [filtros, setFiltros] = useState<Filtros>(FILTROS_VACIOS);
   // En el celular se ve una cosa a la vez: el mapa o la lista.
@@ -72,9 +74,12 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
   useEffect(() => {
     if (!conArriendos) return;
     listarArriendos()
-      .then((d) => setArriendos(d.arriendos.filter((a) => a.decision !== 'Descartado' && a.estado !== 'Ya no aparece').map(desdeArriendo)))
+      .then((d) => {
+        setSinTope(rol === 'cliente' && d.presupuesto === null);
+        setArriendos(d.arriendos.filter((a) => a.decision !== 'Descartado' && a.estado !== 'Ya no aparece').map(desdeArriendo));
+      })
       .catch(() => setArriendos([]));
-  }, [conArriendos]);
+  }, [conArriendos, rol]);
 
   const compra = useMemo(
     () => (properties.data ?? []).filter((p) => p.estado !== 'vendida').map(desdePropiedad),
@@ -223,6 +228,15 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
         </div>
       </div>
 
+      {sinTope && modo !== 'compra' && (
+        <p role='status' className='text-sm text-amber-300 bg-amber-950/40 border border-amber-700/60 rounded-lg px-3 py-2'>
+          Estás viendo todos los arriendos. Define tu tope mensual en{' '}
+          <Link href='/arriendos' className='underline'>
+            Mis arriendos
+          </Link>{' '}
+          para ver solo los que te sirven y para que la búsqueda diaria busque también para ti.
+        </p>
+      )}
       <div className='flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_minmax(22rem,38%)] gap-3'>
         <div className={`md:col-start-1 md:row-start-1 h-[70vh] md:h-[76vh] relative ${vistaMovil === 'lista' ? 'hidden md:block' : ''}`}>
           {aviso && elegido && elegido.clave === aviso && (
