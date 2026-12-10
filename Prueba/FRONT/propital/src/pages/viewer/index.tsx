@@ -23,7 +23,8 @@ type Modo = 'todo' | 'compra' | 'arriendo';
 
 export default function Inicio({ properties }: { properties: { data: Property[] } }) {
   const { rol, listo } = useSesion();
-  const esAdmin = listo && rol === 'admin';
+  // Administrador y clientes tienen su búsqueda de arriendos; cada uno ve solo la suya.
+  const conArriendos = listo && (rol === 'admin' || rol === 'cliente');
   const mapa = useRef<MapRef>(null);
   const [arriendos, setArriendos] = useState<ElementoMapa[]>([]);
   const [modo, setModo] = useState<Modo>('todo');
@@ -67,13 +68,13 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
     }
   }
 
-  // Tus arriendos son privados: solo se cargan con la sesión de administrador.
+  // Tus arriendos son privados: solo se cargan con tu sesión (administrador o cliente).
   useEffect(() => {
-    if (!esAdmin) return;
+    if (!conArriendos) return;
     listarArriendos()
       .then((d) => setArriendos(d.arriendos.filter((a) => a.decision !== 'Descartado' && a.estado !== 'Ya no aparece').map(desdeArriendo)))
       .catch(() => setArriendos([]));
-  }, [esAdmin]);
+  }, [conArriendos]);
 
   const compra = useMemo(
     () => (properties.data ?? []).filter((p) => p.estado !== 'vendida').map(desdePropiedad),
@@ -152,7 +153,7 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
   const modos: { valor: Modo; texto: string }[] = [
     { valor: 'todo', texto: 'Todo' },
     { valor: 'compra', texto: 'Compra' },
-    ...(esAdmin ? [{ valor: 'arriendo' as Modo, texto: 'Arriendo' }] : []),
+    ...(conArriendos ? [{ valor: 'arriendo' as Modo, texto: 'Arriendo' }] : []),
   ];
 
   return (
@@ -237,7 +238,7 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
           <div className='absolute z-10 bottom-9 left-2 bg-backgroundDark/90 rounded-lg px-2 py-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] max-w-[calc(100%-1rem)]'>
             <span className='flex items-center gap-1'><Punto color={COLORES.oferta} aproximado={false} /> Oferta</span>
             <span className='flex items-center gap-1'><Punto color={COLORES.propiedad} aproximado={false} /> Propiedad</span>
-            {esAdmin && <span className='flex items-center gap-1'><Punto color={COLORES.arriendo} aproximado={false} /> Arriendo</span>}
+            {conArriendos && <span className='flex items-center gap-1'><Punto color={COLORES.arriendo} aproximado={false} /> Arriendo</span>}
             <span className='flex items-center gap-1'><Punto color='#9ca3af' aproximado /> Ubicación aproximada (centro del barrio)</span>
             <span className='flex items-center gap-1'><Grupo cantidad={3} color='#9ca3af' aproximado /> Varios en el mismo punto: tócalo para verlos</span>
           </div>
@@ -328,7 +329,7 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
             onLimpiar={() => setFiltros(FILTROS_VACIOS)}
             vacio={
               <p className='opacity-70'>
-                No hay resultados. Las ofertas llegan con la búsqueda de cada viernes{esAdmin ? ' y los arriendos con la de cada mañana' : ''}.
+                No hay resultados. Las ofertas llegan con la búsqueda de cada viernes{conArriendos ? ' y los arriendos con la de cada mañana' : ''}.
               </p>
             }
           />
