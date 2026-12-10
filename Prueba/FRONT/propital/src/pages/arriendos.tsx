@@ -9,7 +9,20 @@ import { SeguimientoEditor, useSeguimientos } from '@/components/seguimiento-edi
 import { BotonComparar } from '@/components/boton-comparar';
 import { ApiError } from '@/services/api';
 import { cerrarSesion } from '@/services/sesion';
-import { cambiarBarriosPreferidos, cambiarPresupuesto, decidirArriendo, listarArriendos, type Arriendo, type Decision, type ListadoArriendos } from '@/services/arriendos';
+import {
+  cambiarBarriosPreferidos,
+  cambiarPresupuesto,
+  decidirArriendo,
+  listarArriendos,
+  eliminarArriendo,
+  marcarDuplicado,
+  notaBarriosPortales,
+  ocultarArriendo,
+  recuperarArriendo,
+  type Arriendo,
+  type Decision,
+  type ListadoArriendos,
+} from '@/services/arriendos';
 import { dentroDelTope, enBarrioPreferido } from '@/services/novedades';
 import { aNumero, pesos } from '@/utils/finanzas';
 import { textoDistancia, textoPresupuesto } from '@/utils/presupuesto';
@@ -19,7 +32,7 @@ import { TiempoDesplazamiento } from '@/components/tiempo-desplazamiento';
 const admin = (a: Arriendo) =>
   a.administracion === 'incluida' ? 'incluida' : a.administracion === 'no publicada' ? 'no publicada' : pesos(a.administracion);
 
-type Filtro = 'interesan' | 'disponibles' | 'sin-admin' | 'descartados' | 'ya-no';
+type Filtro = 'interesan' | 'disponibles' | 'sin-admin' | 'descartados' | 'ya-no' | 'eliminados';
 
 export default function Arriendos() {
   const router = useRouter();
@@ -31,6 +44,9 @@ export default function Arriendos() {
   const [filtro, setFiltro] = useState<Filtro>('disponibles');
   const [nuevoTope, setNuevoTope] = useState('');
   const [barrios, setBarrios] = useState('');
+  // Anuncio que se está marcando como duplicado y la clave del principal elegido.
+  const [marcando, setMarcando] = useState<string | null>(null);
+  const [principal, setPrincipal] = useState('');
 
   useEffect(() => {
     if (!listo) return;
@@ -63,10 +79,36 @@ export default function Arriendos() {
       await fn();
       if (ok) addToast(ok, 'info');
       await cargar();
-    } catch {
-      addToast('No se pudo guardar el cambio.', 'info');
+    } catch (e) {
+      addToast(e instanceof ApiError && e.status === 422 ? e.message : 'No se pudo guardar el cambio.', 'info');
     }
   }
+
+  const abrirMarca = (a: Arriendo) => {
+    setMarcando(marcando === a.id ? null : a.id);
+    setPrincipal('');
+  };
+
+  const guardarDuplicado = (a: Arriendo) =>
+    principal &&
+    accion(() => marcarDuplicado(a.clave, principal), 'Marcado como duplicado: ahora sale dentro del anuncio principal.').then(() => setMarcando(null));
+
+  const quitarDuplicado = (d: Arriendo) => accion(() => marcarDuplicado(d.clave, null), `${d.clave} vuelve a salir como anuncio aparte.`);
+
+  const eliminar = (a: Arriendo) =>
+    window.confirm(
+      `¿Borrar ${a.tipo} en ${a.barrio} (${a.clave}) de la base de datos? No se puede deshacer. Si sigue publicado, la búsqueda diaria lo volverá a traer.`,
+    ) && accion(() => eliminarArriendo(a.clave), 'Anuncio borrado.');
+
+  const ocultar = (a: Arriendo) => accion(() => ocultarArriendo(a.clave), 'Anuncio oculto. Lo puedes recuperar en la pestaña Ocultos.');
+
+  const recuperar = (a: Arriendo) => accion(() => recuperarArriendo(a.clave), 'Anuncio recuperado.');
+
+  /** Anuncios que pueden ser principales de `a`: los demás que no son duplicados. */
+  const candidatos = (a: Arriendo) =>
+    (datos?.arriendos ?? [])
+      .filter((x) => x.id !== a.id && !x.duplicado_de)
+      .sort((x, y) => x.barrio.localeCompare(y.barrio, 'es') || (x.total_mes ?? x.canon) - (y.total_mes ?? y.canon));
 
   const decidir = (a: Arriendo, d: Decision) => accion(() => decidirArriendo(a.id, a.decision === d ? null : d), '');
 
@@ -80,6 +122,7 @@ export default function Arriendos() {
       'sin-admin': activos.filter((a) => sinMarca(a) && a.total_mes === null),
       'ya-no': lista.filter((a) => a.estado === 'Ya no aparece' && a.decision !== 'Descartado'),
       descartados: lista.filter((a) => a.decision === 'Descartado'),
+      eliminados: datos?.eliminados ?? [],
     } as Record<Filtro, Arriendo[]>;
   }, [datos]);
 
@@ -91,7 +134,7 @@ export default function Arriendos() {
   return (
     <Pagina
       titulo='Mis arriendos'
-      descripcion='Anuncios de la búsqueda de cada mañana. Tus marcas, el tope y los barrios preferidos solo se cambian aquí; la búsqueda los respeta. 🔔 = barrio preferido y dentro de tu tope, sin marcar todavía.'
+      descripcion='Anuncios de la búsqueda de cada mañana. Tus marcas, el tope y los barrios preferidos solo se cambian aquí; la búsqueda los respeta. 🔔 = barrio preferido y dentro de tu tope, sin marcar todavía. 🔁 = el mismo inmueble está en varios portales y se muestra una sola vez.'
       acciones={
         <button className={claseBoton} disabled={!datos} onClick={() => datos && exportarArriendos(datos.arriendos, seg)}>
           Exportar a Excel
@@ -148,6 +191,7 @@ export default function Arriendos() {
           { valor: 'sin-admin', texto: `Admin no publicada (${grupos['sin-admin'].length})` },
           { valor: 'ya-no', texto: `Ya no aparecen (${grupos['ya-no'].length})` },
           { valor: 'descartados', texto: `Descartados (${grupos.descartados.length})` },
+          { valor: 'eliminados', texto: `🙈 Ocultos (${grupos.eliminados.length})` },
         ]}
         valor={filtro}
         onCambio={setFiltro}
@@ -175,6 +219,7 @@ export default function Arriendos() {
                     <span className='capitalize'>
                       {a.decision === 'Me interesa' && '⭐ '}
                       {alerta(a) && '🔔 '}
+                      {!!a.duplicados?.length && '🔁 '}
                       {a.tipo} · {a.barrio}
                     </span>
                   }
@@ -204,6 +249,28 @@ export default function Arriendos() {
                     </p>
                     {a.notas && <p className='text-xs opacity-80'>{a.notas}</p>}
                     {!a.ubicacion && <p className='text-xs opacity-60'>Sin ubicación en el mapa.</p>}
+                    {a.ubicacion && a.ubicacion_fuente !== 'anuncio' && <p className='text-xs opacity-60'>Ubicación aproximada: centro del barrio.</p>}
+                    {a.duplicados?.length ? (
+                      <div className='text-xs text-sky-300 flex flex-col gap-1 border-l-2 border-sky-700 pl-2'>
+                        <p>🔁 {notaBarriosPortales(a)} En el mapa sale en el punto de este anuncio ({a.barrio}).</p>
+                        {a.duplicados.map((d) => (
+                          <span key={d.id} className='flex flex-wrap gap-2 items-center opacity-90'>
+                            Duplicado: {d.clave}
+                            <button onClick={() => quitarDuplicado(d)} className='rounded px-2 py-0.5 border border-sky-700'>
+                              Quitar marca
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+                    {a.duplicado_de && (
+                      <p className='text-xs text-amber-300 flex flex-wrap gap-2 items-center'>
+                        Marcado como duplicado de {a.duplicado_de}, pero ese anuncio no está en la lista.
+                        <button onClick={() => quitarDuplicado(a)} className='rounded px-2 py-0.5 border border-amber-600'>
+                          Quitar marca
+                        </button>
+                      </p>
+                    )}
                   </div>
 
                   <details className='text-xs'>
@@ -228,7 +295,58 @@ export default function Arriendos() {
                     {a.enlaces.map((e) => (
                       <a key={e.url} href={e.url} target='_blank' rel='noopener noreferrer' className='underline'>{e.portal}</a>
                     ))}
+                    {a.eliminado ? (
+                      <button onClick={() => recuperar(a)} className='rounded-lg px-3 py-1 border border-emerald-600'>
+                        ↩ Recuperar
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => ocultar(a)}
+                        disabled={!!a.duplicados?.length}
+                        title={a.duplicados?.length ? 'Tiene duplicados; quita esas marcas primero.' : 'Deja de salir en la app y en el mapa, sin borrarlo. Se puede recuperar.'}
+                        className='rounded-lg px-3 py-1 border border-white/30 disabled:opacity-40'
+                      >
+                        🙈 Ocultar
+                      </button>
+                    )}
+                    <button
+                      onClick={() => eliminar(a)}
+                      disabled={!!a.duplicados?.length}
+                      title={a.duplicados?.length ? 'Tiene duplicados; quita esas marcas primero.' : 'Lo borra de la base de datos. No se puede deshacer.'}
+                      className='rounded-lg px-3 py-1 border border-red-800 disabled:opacity-40'
+                    >
+                      🗑 Borrar
+                    </button>
+                    {!a.duplicado_de && !a.eliminado && (
+                      <button
+                        onClick={() => abrirMarca(a)}
+                        disabled={!!a.duplicados?.length}
+                        title={a.duplicados?.length ? 'Este anuncio ya es el principal de otros; quita esas marcas primero.' : 'Úsalo si es el mismo inmueble que otro anuncio.'}
+                        className={`rounded-lg px-3 py-1 border border-white/30 disabled:opacity-40 ${marcando === a.id ? 'bg-sky-900/60' : ''}`}
+                      >
+                        🔁 Es duplicado de…
+                      </button>
+                    )}
                   </div>
+                  {marcando === a.id && (
+                    <div className='flex flex-col gap-2 text-xs bg-background/60 rounded-lg p-2'>
+                      <label className='opacity-80' htmlFor={`principal-${a.id}`}>
+                        Elige el anuncio principal. Este dejará de salir aparte y sus enlaces pasarán al principal. No se borra nada y puedes deshacerlo.
+                      </label>
+                      <select id={`principal-${a.id}`} className={claseInput} value={principal} onChange={(e) => setPrincipal(e.target.value)}>
+                        <option value=''>Selecciona…</option>
+                        {candidatos(a).map((x) => (
+                          <option key={x.id} value={x.clave}>
+                            {x.barrio} · {x.tipo} · {pesos(x.total_mes ?? x.canon)} · {x.enlaces[0]?.portal ?? ''} ({x.clave})
+                          </option>
+                        ))}
+                      </select>
+                      <div className='flex gap-2'>
+                        <button className={claseBotonPrimario} disabled={!principal} onClick={() => guardarDuplicado(a)}>Marcar duplicado</button>
+                        <button className={claseBoton} onClick={() => setMarcando(null)}>Cancelar</button>
+                      </div>
+                    </div>
+                  )}
                 </Seccion>
               );
             })}

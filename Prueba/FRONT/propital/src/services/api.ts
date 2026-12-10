@@ -46,7 +46,9 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   const res = await fetch(`${API}${path}`, { ...init, headers });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const detail = typeof json.detail === 'string' ? json.detail : 'Error al comunicarse con el servidor';
+    // El back responde un texto o, en validaciones propias, { campo: ["error", ...] }.
+    const listas = json.detail && typeof json.detail === 'object' && !Array.isArray(json.detail) ? Object.values(json.detail).flat().filter((x) => typeof x === 'string') : [];
+    const detail = typeof json.detail === 'string' ? json.detail : listas.length ? listas.join(' ') : 'Error al comunicarse con el servidor';
     throw new ApiError(res.status, detail);
   }
   return json as T;

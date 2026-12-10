@@ -46,6 +46,7 @@ export function desdeArriendo(a: Arriendo): ElementoMapa {
     a.habitaciones != null ? `${a.habitaciones} hab.` : null,
     a.area_m2 != null ? `${a.area_m2} m²` : null,
     a.total_mes === null ? 'admin no publicada' : null,
+    a.duplicados?.length ? `en ${a.duplicados.length + 1} portales` : null,
   ].filter(Boolean);
   return {
     clave: `a-${a.id}`,
