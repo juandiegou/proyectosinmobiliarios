@@ -17,7 +17,7 @@ Publicada en https://proyectosinmobiliarios.vercel.app
 
 - **Mapa** (`/viewer`): ofertas, propiedades y, con sesión de administrador, arriendos; filtros Compra/Arriendo y precio, lista al lado, popup al tocar un punto, lugar de referencia y orden por cercanía.
 - **Ofertas** (`/ofertas`): proyectos encontrados por la búsqueda semanal, exportables a Excel.
-- **Mis arriendos** (`/arriendos`, administrador y clientes): anuncios de la búsqueda diaria, marcas ⭐/descartado, tope, barrios preferidos, presupuesto total, historial de precio, visitas y notas. Cada cliente tiene su propia búsqueda (tope, barrios, marcas y seguimiento, en `/mis-arriendos` del backend): ve los anuncios encontrados para él y los que caben en su tope. Sus arriendos también salen en el mapa. Marcar duplicados, ocultar y borrar anuncios es solo del administrador.
+- **Mis arriendos** (`/arriendos`, administrador y clientes): anuncios de la búsqueda diaria, marcas ⭐/descartado, tope, barrios preferidos, presupuesto total, historial de precio, visitas y notas. Cada cliente tiene su propia búsqueda (tope, barrios, marcas y seguimiento, en `/mis-arriendos` del backend): ve los anuncios encontrados para él y los que caben en su tope (mientras no define su tope, ve todos y la app le avisa que lo defina). Sus arriendos también salen en el mapa. Marcar duplicados, ocultar y borrar anuncios es solo del administrador.
 - **Novedades** (`/novedades`): lo nuevo desde la última revisión, con alertas.
 - **Comparar** (`/comparar`): hasta 3 opciones lado a lado.
 - **Calculadora** (`/calculadora`): ¿arriendo o compro? y simulador de subsidios.

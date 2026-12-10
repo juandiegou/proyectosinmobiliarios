@@ -169,8 +169,8 @@ export default function Arriendos() {
         </div>
         {datos && datos.presupuesto === null && (
           <p className='text-sm text-amber-300'>
-            Define tu tope mensual (y, si quieres, tus barrios preferidos) para que la búsqueda diaria empiece a buscar arriendos para ti. Los primeros
-            resultados llegan la mañana siguiente.
+            Estás viendo todos los arriendos de la app. Define tu tope mensual (y, si quieres, tus barrios preferidos) para ver solo los que caben en
+            tu tope y para que la búsqueda diaria empiece a buscar también para ti desde la mañana siguiente.
           </p>
         )}
         <details className='text-sm'>
