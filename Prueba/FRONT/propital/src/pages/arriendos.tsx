@@ -37,6 +37,9 @@ type Filtro = 'interesan' | 'disponibles' | 'sin-admin' | 'descartados' | 'ya-no
 export default function Arriendos() {
   const router = useRouter();
   const { rol, listo } = useSesion();
+  // El administrador administra los anuncios; cada cliente tiene su propia búsqueda, sus marcas y su seguimiento.
+  const esAdmin = rol === 'admin';
+  const permitido = rol === 'admin' || rol === 'cliente';
   const { addToast } = useToast();
   const { prefs, guardar } = usePreferencias();
   const seg = useSeguimientos();
@@ -50,7 +53,7 @@ export default function Arriendos() {
 
   useEffect(() => {
     if (!listo) return;
-    if (rol !== 'admin') {
+    if (!permitido) {
       router.replace('/login');
       return;
     }
@@ -62,7 +65,7 @@ export default function Arriendos() {
     try {
       const d = await listarArriendos();
       setDatos(d);
-      setNuevoTope(Math.round(d.presupuesto).toLocaleString('es-CO'));
+      setNuevoTope(d.presupuesto !== null ? Math.round(d.presupuesto).toLocaleString('es-CO') : '');
       setBarrios(d.barrios_preferidos.join(', '));
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
@@ -126,7 +129,7 @@ export default function Arriendos() {
     } as Record<Filtro, Arriendo[]>;
   }, [datos]);
 
-  if (!listo || rol !== 'admin') return null;
+  if (!listo || !permitido) return null;
 
   const alerta = (a: Arriendo) =>
     !!datos && a.estado !== 'Ya no aparece' && !a.decision && enBarrioPreferido(a, datos.barrios_preferidos) && dentroDelTope(a, datos.presupuesto);
@@ -134,7 +137,11 @@ export default function Arriendos() {
   return (
     <Pagina
       titulo='Mis arriendos'
-      descripcion='Anuncios de la búsqueda de cada mañana. Tus marcas, el tope y los barrios preferidos solo se cambian aquí; la búsqueda los respeta. 🔔 = barrio preferido y dentro de tu tope, sin marcar todavía. 🔁 = el mismo inmueble está en varios portales y se muestra una sola vez.'
+      descripcion={
+        esAdmin
+          ? 'Anuncios de la búsqueda de cada mañana. Tus marcas, el tope y los barrios preferidos solo se cambian aquí; la búsqueda los respeta. 🔔 = barrio preferido y dentro de tu tope, sin marcar todavía. 🔁 = el mismo inmueble está en varios portales y se muestra una sola vez.'
+          : 'Tu búsqueda de arriendos en Manizales: cada mañana se buscan anuncios con tu tope y tus barrios. Aquí ves los que se encontraron para ti y los que caben en tu tope. Tus marcas y tu seguimiento solo los ves tú. 🔔 = barrio preferido y dentro de tu tope, sin marcar todavía. 🔁 = el mismo inmueble está en varios portales y se muestra una sola vez.'
+      }
       acciones={
         <button className={claseBoton} disabled={!datos} onClick={() => datos && exportarArriendos(datos.arriendos, seg)}>
           Exportar a Excel
@@ -143,10 +150,10 @@ export default function Arriendos() {
     >
       <Seccion titulo='Tu búsqueda'>
         <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
-          <Campo etiqueta='Tope mensual (canon + administración)' ayuda={datos ? `Actual: ${pesos(datos.presupuesto)}` : undefined}>
+          <Campo etiqueta='Tope mensual (canon + administración)' ayuda={datos ? (datos.presupuesto !== null ? `Actual: ${pesos(datos.presupuesto)}` : 'Todavía no lo has definido.') : undefined}>
             <div className='flex gap-2'>
               <input className={claseInput} inputMode='numeric' value={nuevoTope} onChange={(e) => setNuevoTope(e.target.value)} />
-              <button className={claseBotonPrimario} onClick={() => aNumero(nuevoTope) && accion(() => cambiarPresupuesto(aNumero(nuevoTope)), 'Tope actualizado. La próxima búsqueda lo usará.')}>
+              <button className={claseBotonPrimario} onClick={() => aNumero(nuevoTope) && accion(() => cambiarPresupuesto(aNumero(nuevoTope)), esAdmin ? 'Tope actualizado. La próxima búsqueda lo usará.' : 'Tope guardado. La búsqueda de mañana lo usará.')}>
                 Guardar
               </button>
             </div>
@@ -160,6 +167,12 @@ export default function Arriendos() {
             </div>
           </Campo>
         </div>
+        {datos && datos.presupuesto === null && (
+          <p className='text-sm text-amber-300'>
+            Define tu tope mensual (y, si quieres, tus barrios preferidos) para que la búsqueda diaria empiece a buscar arriendos para ti. Los primeros
+            resultados llegan la mañana siguiente.
+          </p>
+        )}
         <details className='text-sm'>
           <summary className='cursor-pointer opacity-80'>Gastos para el presupuesto total (se guardan solo en este navegador)</summary>
           <div className='grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3'>
@@ -191,7 +204,7 @@ export default function Arriendos() {
           { valor: 'sin-admin', texto: `Admin no publicada (${grupos['sin-admin'].length})` },
           { valor: 'ya-no', texto: `Ya no aparecen (${grupos['ya-no'].length})` },
           { valor: 'descartados', texto: `Descartados (${grupos.descartados.length})` },
-          { valor: 'eliminados', texto: `🙈 Ocultos (${grupos.eliminados.length})` },
+          ...(esAdmin ? [{ valor: 'eliminados' as Filtro, texto: `🙈 Ocultos (${grupos.eliminados.length})` }] : []),
         ]}
         valor={filtro}
         onCambio={setFiltro}
@@ -233,7 +246,7 @@ export default function Arriendos() {
                   <div className='flex flex-col gap-1 text-sm'>
                     <p>
                       <span className='opacity-70'>Total mes: </span>
-                      {a.total_mes !== null ? pesos(a.total_mes) : `canon ${pesos(a.canon)} + admin no publicada (margen ${pesos((datos?.presupuesto ?? 0) - a.canon)})`}
+                      {a.total_mes !== null ? pesos(a.total_mes) : `canon ${pesos(a.canon)} + admin no publicada${datos?.presupuesto != null ? ` (margen ${pesos(datos.presupuesto - a.canon)})` : ''}`}
                     </p>
                     <p className='opacity-80'>
                       Canon {pesos(a.canon)} · admin {admin(a)}
@@ -253,17 +266,18 @@ export default function Arriendos() {
                     {a.duplicados?.length ? (
                       <div className='text-xs text-sky-300 flex flex-col gap-1 border-l-2 border-sky-700 pl-2'>
                         <p>🔁 {notaBarriosPortales(a)} En el mapa sale en el punto de este anuncio ({a.barrio}).</p>
-                        {a.duplicados.map((d) => (
-                          <span key={d.id} className='flex flex-wrap gap-2 items-center opacity-90'>
-                            Duplicado: {d.clave}
-                            <button onClick={() => quitarDuplicado(d)} className='rounded px-2 py-0.5 border border-sky-700'>
-                              Quitar marca
-                            </button>
-                          </span>
-                        ))}
+                        {esAdmin &&
+                          a.duplicados.map((d) => (
+                            <span key={d.id} className='flex flex-wrap gap-2 items-center opacity-90'>
+                              Duplicado: {d.clave}
+                              <button onClick={() => quitarDuplicado(d)} className='rounded px-2 py-0.5 border border-sky-700'>
+                                Quitar marca
+                              </button>
+                            </span>
+                          ))}
                       </div>
                     ) : null}
-                    {a.duplicado_de && (
+                    {esAdmin && a.duplicado_de && (
                       <p className='text-xs text-amber-300 flex flex-wrap gap-2 items-center'>
                         Marcado como duplicado de {a.duplicado_de}, pero ese anuncio no está en la lista.
                         <button onClick={() => quitarDuplicado(a)} className='rounded px-2 py-0.5 border border-amber-600'>
@@ -295,7 +309,7 @@ export default function Arriendos() {
                     {a.enlaces.map((e) => (
                       <a key={e.url} href={e.url} target='_blank' rel='noopener noreferrer' className='underline'>{e.portal}</a>
                     ))}
-                    {a.eliminado ? (
+                    {esAdmin && (a.eliminado ? (
                       <button onClick={() => recuperar(a)} className='rounded-lg px-3 py-1 border border-emerald-600'>
                         ↩ Recuperar
                       </button>
@@ -308,7 +322,8 @@ export default function Arriendos() {
                       >
                         🙈 Ocultar
                       </button>
-                    )}
+                    ))}
+                    {esAdmin && (
                     <button
                       onClick={() => eliminar(a)}
                       disabled={!!a.duplicados?.length}
@@ -317,7 +332,8 @@ export default function Arriendos() {
                     >
                       🗑 Borrar
                     </button>
-                    {!a.duplicado_de && !a.eliminado && (
+                    )}
+                    {esAdmin && !a.duplicado_de && !a.eliminado && (
                       <button
                         onClick={() => abrirMarca(a)}
                         disabled={!!a.duplicados?.length}
@@ -328,7 +344,7 @@ export default function Arriendos() {
                       </button>
                     )}
                   </div>
-                  {marcando === a.id && (
+                  {esAdmin && marcando === a.id && (
                     <div className='flex flex-col gap-2 text-xs bg-background/60 rounded-lg p-2'>
                       <label className='opacity-80' htmlFor={`principal-${a.id}`}>
                         Elige el anuncio principal. Este dejará de salir aparte y sus enlaces pasarán al principal. No se borra nada y puedes deshacerlo.
