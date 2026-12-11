@@ -297,6 +297,12 @@ export default function Arriendos() {
                     </div>
                   </details>
 
+                  {a.eliminado && (
+                    <p className='text-xs opacity-80'>
+                      🙈 {a.motivo_eliminado ?? 'Ocultado a mano.'}
+                    </p>
+                  )}
+
                   <SeguimientoEditor tipo='arriendo' refId={a.id} titulo={`${a.tipo} en ${a.barrio}`} lugar={`${a.barrio}, Manizales`} enlace={a.enlaces[0]?.url} />
 
                   <div className='flex gap-2 flex-wrap items-center text-xs'>
