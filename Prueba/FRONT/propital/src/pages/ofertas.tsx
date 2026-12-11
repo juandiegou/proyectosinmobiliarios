@@ -13,6 +13,15 @@ import { pesos } from '@/utils/finanzas';
 import { textoDistancia } from '@/utils/presupuesto';
 import { exportarOfertas } from '@/utils/exportar';
 
+/** Nombre del sitio de un enlace (ej. "maspredios.com"), para saber a dónde lleva antes de abrirlo. */
+function sitioDe(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return 'la fuente';
+  }
+}
+
 export default function Ofertas() {
   const [ofertas, setOfertas] = useState<Property[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -91,6 +100,21 @@ export default function Ofertas() {
                   {s && <Etiqueta tono={tonoEstado(s.estado)}>{s.estado}</Etiqueta>}
                   <span className='text-xs opacity-60'>Última revisión: {o.ultima_vez_vista ?? 'sin fecha'}</span>
                 </div>
+                {o.fuente_url ? (
+                  <a
+                    href={o.fuente_url}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    // Que abrir el enlace no abra también la ficha de la tarjeta.
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    className='self-start underline text-xs'
+                  >
+                    Ver en {sitioDe(o.fuente_url)}
+                  </a>
+                ) : (
+                  <span className='text-xs opacity-60'>Sin enlace a la fuente</span>
+                )}
               </div>
             );
           })}
