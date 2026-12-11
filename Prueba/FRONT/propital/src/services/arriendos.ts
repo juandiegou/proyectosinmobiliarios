@@ -35,6 +35,8 @@ export interface Arriendo {
   duplicados?: Arriendo[];
   /** Oculto sin borrar: no sale en la app y se recupera con PATCH { eliminado: false }. */
   eliminado?: boolean;
+  /** Por qué se ocultó. La búsqueda diaria usa "Ya no disponible: …"; los que ocultas a mano no llevan motivo. */
+  motivo_eliminado?: string | null;
 }
 
 export interface ListadoArriendos {
