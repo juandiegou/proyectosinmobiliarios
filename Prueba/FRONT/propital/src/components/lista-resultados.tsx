@@ -31,7 +31,7 @@ function aMonto(texto: string): number | null {
 
 function CampoMonto({ etiqueta, valor, onCambio }: { etiqueta: string; valor: number | null; onCambio: (n: number | null) => void }) {
   return (
-    <label className='flex flex-col gap-1 text-xs flex-1 min-w-[8rem]'>
+    <label className='flex flex-col gap-1 text-xs flex-1 min-w-32'>
       <span className='opacity-70'>{etiqueta}</span>
       <span className='flex items-center bg-background border border-white/25 rounded-lg focus-within:border-blue-500'>
         <span className='pl-2 opacity-60'>$</span>
@@ -40,7 +40,7 @@ function CampoMonto({ etiqueta, valor, onCambio }: { etiqueta: string; valor: nu
           value={valor ? valor.toLocaleString('es-CO') : ''}
           onChange={(e) => onCambio(aMonto(e.target.value))}
           placeholder='Sin límite'
-          className='bg-transparent p-2 w-full text-sm focus:outline-none'
+          className='bg-transparent p-2 w-full text-sm focus:outline-hidden'
         />
       </span>
     </label>
@@ -84,7 +84,7 @@ export function BarraFiltros({
             value={filtros.texto}
             onChange={(e) => poner({ texto: e.target.value })}
             placeholder='Buscar barrio, proyecto, constructora…'
-            className='w-full bg-backgroundDark border border-white/25 rounded-full pl-9 pr-9 min-h-[40px] focus:border-blue-500 focus:outline-none'
+            className='w-full bg-backgroundDark border border-white/25 rounded-full pl-9 pr-9 min-h-[40px] focus:border-blue-500 focus:outline-hidden'
           />
           {filtros.texto && (
             <button onClick={() => poner({ texto: '' })} aria-label='Borrar búsqueda' className='absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full hover:bg-white/10'>
@@ -116,12 +116,12 @@ export function BarraFiltros({
             </div>
           </div>
           <div className='flex flex-wrap gap-3 items-end'>
-            <label className='flex flex-col gap-1 text-xs flex-1 min-w-[12rem]'>
+            <label className='flex flex-col gap-1 text-xs flex-1 min-w-48'>
               <span className='opacity-70'>Zona o barrio</span>
               <select
                 value={filtros.zona ?? ''}
                 onChange={(e) => poner({ zona: e.target.value || null })}
-                className='bg-background border border-white/25 rounded-lg p-2 text-sm focus:border-blue-500 focus:outline-none'
+                className='bg-background border border-white/25 rounded-lg p-2 text-sm focus:border-blue-500 focus:outline-hidden'
               >
                 <option value=''>Todas las zonas</option>
                 {zonas.map((z) => (
@@ -246,7 +246,7 @@ export function ListaResultados(p: PropsLista) {
   return (
     <div className='flex flex-col gap-2'>
       {/* Encabezado fijo: conteo, orden y forma de ver la lista. */}
-      <div className='sticky top-[52px] md:top-0 z-20 bg-background/95 backdrop-blur py-2 flex flex-col gap-2 border-b border-white/10'>
+      <div className='sticky top-[52px] md:top-0 z-20 bg-background/95 backdrop-blur-sm py-2 flex flex-col gap-2 border-b border-white/10'>
         <div className='flex items-center justify-between gap-2'>
           <p className='text-sm' aria-live='polite'>
             <strong>{p.elementos.length.toLocaleString('es-CO')}</strong>
@@ -269,7 +269,7 @@ export function ListaResultados(p: PropsLista) {
           </div>
         </div>
         <div className='flex items-center gap-2 flex-wrap'>
-          <label className='flex items-center gap-1 text-xs flex-1 min-w-[10rem]'>
+          <label className='flex items-center gap-1 text-xs flex-1 min-w-40'>
             <span className='opacity-70 shrink-0'>Ordenar:</span>
             <select
               value={p.orden}
@@ -281,7 +281,7 @@ export function ListaResultados(p: PropsLista) {
               ))}
             </select>
           </label>
-          <button onClick={() => setAgrupar((x) => !x)} aria-pressed={agrupar} className={`${chip(agrupar)} !min-h-[32px] text-xs`}>
+          <button onClick={() => setAgrupar((x) => !x)} aria-pressed={agrupar} className={`${chip(agrupar)} min-h-[32px]! text-xs`}>
             🗂 Agrupar por zona
           </button>
         </div>
@@ -422,7 +422,7 @@ function Tabla({ elementos, seleccion, onElegir, distancia, hayLugar, orden, onO
                 onKeyDown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && (ev.preventDefault(), onElegir(e.clave))}
                 tabIndex={0}
                 aria-selected={activo}
-                className={`border-t border-white/10 cursor-pointer scroll-mt-28 focus:outline-none focus-visible:bg-white/10 ${activo ? 'bg-blue-900/50' : 'hover:bg-white/5'}`}
+                className={`border-t border-white/10 cursor-pointer scroll-mt-28 focus:outline-hidden focus-visible:bg-white/10 ${activo ? 'bg-blue-900/50' : 'hover:bg-white/5'}`}
               >
                 <td className='px-2 py-2 max-w-0 w-full'>
                   <span className='flex items-center gap-2 min-w-0'>

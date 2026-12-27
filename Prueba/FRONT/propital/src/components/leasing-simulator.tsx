@@ -29,7 +29,7 @@ function Campo({ etiqueta, children }: { etiqueta: string; children: React.React
   );
 }
 
-const claseInput = 'bg-background border border-white/30 rounded-lg p-2 text-sm w-full focus:border-blue-500 focus:outline-none';
+const claseInput = 'bg-background border border-white/30 rounded-lg p-2 text-sm w-full focus:border-blue-500 focus:outline-hidden';
 
 export function LeasingSimulator({ valorInicial }: Props) {
   const { opciones: OPCIONES_LEASING } = useOpcionesLeasing();

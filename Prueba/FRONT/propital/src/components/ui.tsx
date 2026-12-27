@@ -72,7 +72,7 @@ export function Campo({ etiqueta, ayuda, children }: { etiqueta: ReactNode; ayud
   );
 }
 
-export const claseInput = 'bg-background border border-white/30 rounded-lg p-2 text-sm w-full focus:border-blue-500 focus:outline-none';
+export const claseInput = 'bg-background border border-white/30 rounded-lg p-2 text-sm w-full focus:border-blue-500 focus:outline-hidden';
 export const claseBoton = 'rounded-lg px-3 py-2 text-sm font-medium border border-white/30 hover:border-white/60 disabled:opacity-50';
 export const claseBotonPrimario = 'rounded-lg px-3 py-2 text-sm font-medium bg-blue-700 hover:bg-blue-800 disabled:opacity-50';
 
