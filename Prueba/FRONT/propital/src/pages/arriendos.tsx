@@ -270,7 +270,7 @@ export default function Arriendos() {
                           a.duplicados.map((d) => (
                             <span key={d.id} className='flex flex-wrap gap-2 items-center opacity-90'>
                               Duplicado: {d.clave}
-                              <button onClick={() => quitarDuplicado(d)} className='rounded px-2 py-0.5 border border-sky-700'>
+                              <button onClick={() => quitarDuplicado(d)} className='rounded-sm px-2 py-0.5 border border-sky-700'>
                                 Quitar marca
                               </button>
                             </span>
@@ -280,7 +280,7 @@ export default function Arriendos() {
                     {esAdmin && a.duplicado_de && (
                       <p className='text-xs text-amber-300 flex flex-wrap gap-2 items-center'>
                         Marcado como duplicado de {a.duplicado_de}, pero ese anuncio no está en la lista.
-                        <button onClick={() => quitarDuplicado(a)} className='rounded px-2 py-0.5 border border-amber-600'>
+                        <button onClick={() => quitarDuplicado(a)} className='rounded-sm px-2 py-0.5 border border-amber-600'>
                           Quitar marca
                         </button>
                       </p>

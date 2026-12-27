@@ -34,7 +34,7 @@ export function Phone({
                 text-white text-sm 
                 rounded-lg
                 block w-full p-3
-                focus:border focus:border-blue-700 focus:outline-none 
+                focus:border focus:border-blue-700 focus:outline-hidden 
                 focus:ring-blue-700
                 phone-input'
             />

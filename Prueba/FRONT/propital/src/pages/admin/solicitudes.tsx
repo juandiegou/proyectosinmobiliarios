@@ -67,10 +67,10 @@ export default function AdminSolicitudes() {
         {visibles.map((s) => (
           <li key={s.id} className='bg-backgroundDark rounded-xl p-4 flex flex-col gap-2 md:flex-row md:items-start md:justify-between min-w-0'>
             <div className='flex flex-col gap-1 min-w-0 text-sm'>
-              <span className='font-semibold break-words'>{s.nombre}</span>
+              <span className='font-semibold wrap-break-word'>{s.nombre}</span>
               <span className='break-all'>{s.contacto}</span>
               <span className='opacity-70'>Propiedad #{s.property_id} · {new Date(s.created_at).toLocaleString('es-CO')}</span>
-              {s.mensaje && <p className='opacity-80 break-words'>{s.mensaje}</p>}
+              {s.mensaje && <p className='opacity-80 wrap-break-word'>{s.mensaje}</p>}
             </div>
             <select
               className='bg-background rounded-lg p-2 text-sm md:w-48'

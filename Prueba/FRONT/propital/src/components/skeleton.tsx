@@ -1,6 +1,6 @@
 /** Bloque gris animado que reserva el espacio del contenido mientras llega. */
 export function Skeleton({ className = '' }: { className?: string }) {
-    return <div aria-hidden className={`animate-pulse rounded bg-white/10 ${className}`} />;
+    return <div aria-hidden className={`animate-pulse rounded-sm bg-white/10 ${className}`} />;
 }
 
 /** Esqueleto de una lista de filas (favoritos, separaciones, propiedades). */

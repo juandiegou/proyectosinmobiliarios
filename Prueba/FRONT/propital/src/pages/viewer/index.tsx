@@ -186,7 +186,7 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
               <button
                 onClick={() => setVerLugar((x) => !x)}
                 aria-expanded={verLugar}
-                className={`rounded-full px-3 min-h-[36px] border truncate max-w-[12rem] ${prefs.lugar ? 'border-white/25' : 'border-dashed border-white/40 opacity-80'}`}
+                className={`rounded-full px-3 min-h-[36px] border truncate max-w-48 ${prefs.lugar ? 'border-white/25' : 'border-dashed border-white/40 opacity-80'}`}
               >
                 📍 {prefs.lugar ? prefs.lugar.nombre : 'Mi lugar'}
               </button>
@@ -200,7 +200,7 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
               onChange={(e) => setNombreLugar(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && buscarLugar()}
               placeholder={prefs.lugar ? `★ ${prefs.lugar.nombre}` : 'Dirección o sitio (ej. tu trabajo)'}
-              className='bg-background border border-white/30 rounded-lg p-1.5 flex-1 min-w-[12rem]'
+              className='bg-background border border-white/30 rounded-lg p-1.5 flex-1 min-w-48'
             />
             <button onClick={buscarLugar} disabled={buscando} className='rounded-lg px-2 py-1.5 border border-white/30'>
               {buscando ? 'Buscando…' : 'Buscar'}
@@ -217,7 +217,7 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
         )}
       </div>
 
-      <div className='md:hidden sticky top-0 z-30 -mx-2 px-2 py-1.5 bg-background/95 backdrop-blur'>
+      <div className='md:hidden sticky top-0 z-30 -mx-2 px-2 py-1.5 bg-background/95 backdrop-blur-sm'>
         <div className='grid grid-cols-2 rounded-full border border-white/25 overflow-hidden text-sm' role='tablist' aria-label='Ver como'>
           <button role='tab' aria-selected={vistaMovil === 'lista'} onClick={() => setVistaMovil('lista')} className={`min-h-[40px] ${vistaMovil === 'lista' ? 'bg-blue-700 text-white' : ''}`}>
             ☰ Lista ({visibles.length})
@@ -325,7 +325,7 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
           className={`md:col-start-2 md:row-start-1 md:h-[76vh] md:overflow-y-auto md:pr-1 flex-col gap-2 ${vistaMovil === 'mapa' ? 'hidden md:flex' : 'flex'}`}
         >
           {(visibles.some((e) => !e.coords) || visibles.some((e) => e.coords && e.aproximado)) && (
-            <p className='text-xs opacity-60 order-last md:order-none'>
+            <p className='text-xs opacity-60 order-last md:order-0'>
               {visibles.some((e) => !e.coords) && `${visibles.filter((e) => !e.coords).length} sin ubicación en el mapa. `}
               {visibles.some((e) => e.coords && e.aproximado) && `${visibles.filter((e) => e.coords && e.aproximado).length} con ubicación aproximada (centro del barrio).`}
             </p>

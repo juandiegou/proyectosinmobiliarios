@@ -125,7 +125,7 @@ export default function Cuenta() {
         {!cargando && favoritos.length === 0 && <p className='text-sm opacity-70'>Aún no tienes favoritos. Guárdalos desde el mapa.</p>}
         {favoritos.map((p) => (
           <div key={p.id} className='flex items-center justify-between gap-3 text-sm'>
-            <span className='break-words'>{p.address}</span>
+            <span className='wrap-break-word'>{p.address}</span>
             <button onClick={() => accion(`fav-${p.id}`, () => quitarFavorito(p.id), 'Quitado de favoritos.')} disabled={ocupadoId !== null} className='opacity-70 hover:opacity-100 disabled:opacity-40'>{ocupadoId === `fav-${p.id}` ? <Spinner /> : 'Quitar'}</button>
           </div>
         ))}

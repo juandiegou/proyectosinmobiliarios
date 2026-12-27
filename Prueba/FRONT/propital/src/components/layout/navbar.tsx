@@ -58,7 +58,7 @@ export function Navbar() {
     );
 
     return (
-        <nav className='bg-backgroundDark shadow-sm shadow-gray text-sm'>
+        <nav className='bg-backgroundDark shadow-xs shadow-gray text-sm'>
             {/* Celular: una sola barra con el acceso a novedades y el botón de menú */}
             <div className='flex md:hidden items-center justify-between px-4 h-14'>
                 <Link href='/' className='font-semibold text-base'>Mapa</Link>

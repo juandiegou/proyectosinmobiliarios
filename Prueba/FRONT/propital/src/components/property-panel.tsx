@@ -88,7 +88,7 @@ export function PropertyPanel({ property, onClose }: Props) {
     <section className='w-full max-w-3xl mx-auto bg-backgroundDark text-white rounded-xl p-4 flex flex-col gap-4 md:flex-row'>
       <div className='flex flex-col gap-2 md:w-1/2 min-w-0'>
         <div className='flex justify-between items-start gap-2'>
-          <h2 className='font-semibold text-base break-words'>{property.address}</h2>
+          <h2 className='font-semibold text-base wrap-break-word'>{property.address}</h2>
           <span className='flex items-center gap-3'>
             <BotonComparar clave={`p-${property.id}`} />
             <button onClick={onClose} className='text-sm opacity-70 hover:opacity-100' aria-label='Cerrar'>✕</button>
@@ -121,7 +121,7 @@ export function PropertyPanel({ property, onClose }: Props) {
         {dato('Baños', externa && !property.bathrooms ? 'no publicado' : property.bathrooms)}
         {dato('Área', externa && !property.size_sqft ? 'no publicada' : `${property.size_sqft} m²`)}
         {dato('Terreno', property.terrain_type)}
-        <p className='text-sm opacity-80 break-words'>{property.description}</p>
+        <p className='text-sm opacity-80 wrap-break-word'>{property.description}</p>
 
         {distancia && <p className='text-xs opacity-70'>📍 {distancia}</p>}
         <TiempoDesplazamiento coords={getCoordinates(property)} aproximado={!!property.ubicacion_aproximada} />
