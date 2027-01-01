@@ -18,7 +18,7 @@ const hoy = () => new Date().toISOString().slice(0, 10);
 
 export async function exportarArriendos(lista: Arriendo[], seg: Record<string, Seguimiento>) {
   const filas: Celda[][] = [
-    encabezado(['Barrio', 'Municipio', 'Tipo', 'Canon', 'Administración', 'Total mes', 'Estado', 'Mi decisión', 'Seguimiento', 'Fecha visita', 'Hab.', 'Baños', 'Área m²', 'Anunciante', 'Publicado', 'Visto desde', 'Última revisión', 'A favor', 'En contra', 'Notas', 'Enlaces']),
+    encabezado(['Barrio', 'Municipio', 'Tipo', 'Canon', 'Administración', 'Total mes', 'Estado', 'Mi decisión', 'Seguimiento', 'Fecha visita', 'Hab.', 'Baños', 'Área m²', 'Anunciante', 'Publicado', 'Visto desde', 'Última revisión', 'Visto en vivo', 'A favor', 'En contra', 'Notas', 'Enlaces']),
     ...lista.map((a) => {
       const s = seg[`arriendo:${a.id}`];
       return [
@@ -26,12 +26,12 @@ export async function exportarArriendos(lista: Arriendo[], seg: Record<string, S
         typeof a.administracion === 'number' ? numero(a.administracion) : texto(a.administracion),
         numero(a.total_mes), texto(a.estado), texto(a.decision), texto(s?.estado), texto(s?.fecha_visita),
         numero(a.habitaciones), numero(a.banos), numero(a.area_m2), texto(a.anunciante), texto(a.publicado),
-        texto(a.visto_primera_vez), texto(a.ultima_revision), texto(s?.pros), texto(s?.contras),
+        texto(a.visto_primera_vez), texto(a.ultima_revision), texto(a.confirmado_en_vivo), texto(s?.pros), texto(s?.contras),
         texto([a.notas, s?.notas].filter(Boolean).join(' | ')), texto(a.enlaces.map((e) => e.url).join(' ')),
       ];
     }),
   ];
-  await descargar(filas, `arriendos-${hoy()}.xlsx`, [20, 18, 13, 12, 14, 12, 14, 12, 15, 16, 6, 6, 8, 24, 12, 12, 13, 30, 30, 40, 50]);
+  await descargar(filas, `arriendos-${hoy()}.xlsx`, [20, 18, 13, 12, 14, 12, 14, 12, 15, 16, 6, 6, 8, 24, 12, 12, 13, 13, 30, 30, 40, 50]);
 }
 
 export async function exportarOfertas(lista: Property[], seg: Record<string, Seguimiento>) {

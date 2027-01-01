@@ -29,6 +29,10 @@ export interface Arriendo {
   cambios: string[];
   visto_primera_vez: string;
   ultima_revision: string;
+  /** Último día en que la página del anuncio se abrió en vivo; null si solo se ha visto en copias guardadas. */
+  confirmado_en_vivo?: string | null;
+  /** Día en que se buscó la administración en la ficha y no estaba publicada. */
+  admin_revisada_en?: string | null;
   ubicacion?: { latitude: number; longitude: number } | null;
   ubicacion_fuente?: 'anuncio' | 'barrio' | null;
   historial_precio?: { fecha: string | null; canon: number; administracion: Arriendo['administracion']; total_mes: number | null }[];
