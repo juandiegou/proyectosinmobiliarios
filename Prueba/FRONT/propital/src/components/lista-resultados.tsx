@@ -52,12 +52,14 @@ export function BarraFiltros({
   onCambio,
   zonas,
   hayDestacados,
+  hayArriendos,
   extra,
 }: {
   filtros: Filtros;
   onCambio: (f: Filtros) => void;
   zonas: { zona: string; cantidad: number }[];
   hayDestacados: boolean;
+  hayArriendos: boolean;
   /** Controles que van en la misma fila del buscador (modo, mi lugar…). */
   extra?: ReactNode;
 }) {
@@ -70,6 +72,7 @@ export function BarraFiltros({
     filtros.precioMax !== null && { texto: `Hasta ${pesosCorto(filtros.precioMax)}`, quitar: () => poner({ precioMax: null }) },
     filtros.habMin !== null && { texto: `${filtros.habMin}+ hab.`, quitar: () => poner({ habMin: null }) },
     filtros.zona !== null && { texto: filtros.zona, quitar: () => poner({ zona: null }) },
+    filtros.soloConfirmados && { texto: '✅ Solo confirmados', quitar: () => poner({ soloConfirmados: false }) },
     filtros.soloDestacados && { texto: '⭐ Me interesan', quitar: () => poner({ soloDestacados: false }) },
   ].filter(Boolean) as { texto: string; quitar: () => void }[];
 
@@ -129,6 +132,11 @@ export function BarraFiltros({
                 ))}
               </select>
             </label>
+            {hayArriendos && (
+              <button onClick={() => poner({ soloConfirmados: !filtros.soloConfirmados })} aria-pressed={filtros.soloConfirmados} className={chip(filtros.soloConfirmados)}>
+                ✅ Solo arriendos confirmados
+              </button>
+            )}
             {hayDestacados && (
               <button onClick={() => poner({ soloDestacados: !filtros.soloDestacados })} aria-pressed={filtros.soloDestacados} className={chip(filtros.soloDestacados)}>
                 ⭐ Solo me interesan
@@ -370,9 +378,10 @@ function Tarjeta({ e, activo, onElegir, distancia }: { e: ElementoMapa; activo: 
           <span className='text-base font-semibold'>{e.precio !== null ? pesos(e.precio) : 'Sin precio'}</span>
           {sufijo(e) && <span className='text-xs opacity-60'>{sufijo(e)}</span>}
         </span>
-        {(datos || distancia !== null) && (
+        {(datos || distancia !== null || e.confirmado === false) && (
           <span className='flex flex-wrap gap-x-3 gap-y-0.5 text-xs opacity-70'>
             {datos && <span>{datos}</span>}
+            {e.confirmado === false && <span className='text-amber-300'>🕓 Sin confirmar</span>}
             {distancia !== null && <span>📍 {km(distancia)}{e.aproximado ? ' aprox.' : ''}</span>}
           </span>
         )}

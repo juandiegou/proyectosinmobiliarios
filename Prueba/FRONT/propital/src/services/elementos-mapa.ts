@@ -2,6 +2,7 @@ import type { Property } from '@/types';
 import type { Arriendo } from './arriendos';
 import { getCoordinates } from './property-service';
 import { zonaDeDireccion } from '@/utils/lista-resultados';
+import { estaConfirmado } from '@/utils/confirmacion';
 import { lugarDe } from '@/utils/municipio';
 
 /** Todo lo que se muestra en el mapa de inicio, con una forma común para el mapa y la lista. */
@@ -16,6 +17,8 @@ export interface ElementoMapa {
   coords: [number, number] | null;
   aproximado: boolean;
   destacado: boolean;
+  /** En arriendos, si se comprobó en vivo hace poco que sigue publicado. null en lo de compra. */
+  confirmado: boolean | null;
   /** Datos para filtrar, ordenar y agrupar la lista. */
   habitaciones: number | null;
   area: number | null;
@@ -45,6 +48,7 @@ export function desdePropiedad(p: Property): ElementoMapa {
     coords: getCoordinates(p),
     aproximado: !!p.ubicacion_aproximada,
     destacado: false,
+    confirmado: null,
     habitaciones: p.bedrooms || null,
     area: p.size_sqft || null,
     zona: p.details?.barrio || p.details?.municipio || zonaDeDireccion(p.address),
@@ -71,6 +75,7 @@ export function desdeArriendo(a: Arriendo): ElementoMapa {
     coords: a.ubicacion ? [a.ubicacion.latitude, a.ubicacion.longitude] : null,
     aproximado: a.ubicacion_fuente !== 'anuncio',
     destacado: a.decision === 'Me interesa',
+    confirmado: estaConfirmado(a),
     habitaciones: a.habitaciones ?? null,
     area: a.area_m2 ?? null,
     zona: lugarDe(a) || 'Sin zona',

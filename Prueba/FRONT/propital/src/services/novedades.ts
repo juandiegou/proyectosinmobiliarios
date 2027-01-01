@@ -1,6 +1,7 @@
 import type { Property } from '@/types';
 import type { Arriendo, ListadoArriendos } from './arriendos';
 import { normalizar } from '@/data/tasas-superfinanciera';
+import { estaConfirmado } from '@/utils/confirmacion';
 import { pesos } from '@/utils/finanzas';
 import { MANIZALES, barrioDe, lugarDe, municipioDe, separarBarrio } from '@/utils/municipio';
 
@@ -60,7 +61,7 @@ export function calcularNovedades(
           fecha: a.visto_primera_vez,
           tipo: 'arriendo-nuevo',
           titulo,
-          detalle: `Arriendo nuevo · ${total} al mes`,
+          detalle: `Arriendo nuevo · ${total} al mes${a.confirmado_en_vivo === undefined || estaConfirmado(a) ? '' : ' · sin confirmar que siga publicado'}`,
           alerta: cumple,
           motivo: cumple ? 'Barrio preferido y dentro de tu tope' : undefined,
           enlace: '/arriendos',
