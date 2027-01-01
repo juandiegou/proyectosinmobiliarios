@@ -2,6 +2,7 @@ import type { Property } from '@/types';
 import type { Arriendo } from './arriendos';
 import { getCoordinates } from './property-service';
 import { zonaDeDireccion } from '@/utils/lista-resultados';
+import { lugarDe } from '@/utils/municipio';
 
 /** Todo lo que se muestra en el mapa de inicio, con una forma común para el mapa y la lista. */
 export interface ElementoMapa {
@@ -64,7 +65,7 @@ export function desdeArriendo(a: Arriendo): ElementoMapa {
     clave: `a-${a.id}`,
     tipo: 'arriendo',
     operacion: 'arriendo',
-    titulo: a.barrio,
+    titulo: lugarDe(a),
     precio: a.total_mes ?? a.canon,
     detalle: partes.join(' · '),
     coords: a.ubicacion ? [a.ubicacion.latitude, a.ubicacion.longitude] : null,
@@ -72,7 +73,7 @@ export function desdeArriendo(a: Arriendo): ElementoMapa {
     destacado: a.decision === 'Me interesa',
     habitaciones: a.habitaciones ?? null,
     area: a.area_m2 ?? null,
-    zona: a.barrio?.trim() || 'Sin zona',
+    zona: lugarDe(a) || 'Sin zona',
     fecha: a.visto_primera_vez ?? null,
     arriendo: a,
   };

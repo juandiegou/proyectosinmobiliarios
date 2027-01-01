@@ -2,6 +2,7 @@ import type { Property } from '@/types';
 import type { Arriendo, ListadoArriendos } from './arriendos';
 import { normalizar } from '@/data/tasas-superfinanciera';
 import { pesos } from '@/utils/finanzas';
+import { MANIZALES, barrioDe, lugarDe, municipioDe, separarBarrio } from '@/utils/municipio';
 
 export interface Novedad {
   fecha: string;
@@ -18,9 +19,14 @@ interface CondicionLeasing {
   historial_tasa?: { fecha: string; tasa_ea: number | null }[];
 }
 
+/** Un preferido sin ciudad ("San Jorge") es de Manizales; para otra ciudad se escribe "Pereira - Pinares". */
 export function enBarrioPreferido(a: Arriendo, preferidos: string[]): boolean {
-  const barrio = normalizar(a.barrio);
-  return preferidos.some((p) => p.trim() && barrio.includes(normalizar(p.trim())));
+  const barrio = normalizar(barrioDe(a));
+  const municipio = municipioDe(a);
+  return preferidos.some((p) => {
+    const buscado = separarBarrio(p);
+    return !!buscado.barrio && (buscado.municipio ?? MANIZALES) === municipio && barrio.includes(normalizar(buscado.barrio));
+  });
 }
 
 export function dentroDelTope(a: Arriendo, tope: number | null): boolean {
@@ -45,7 +51,7 @@ export function calcularNovedades(
     for (const a of arriendos.arriendos) {
       if (a.decision === 'Descartado') continue;
       const preferido = enBarrioPreferido(a, preferidos);
-      const titulo = `${a.tipo} en ${a.barrio}`;
+      const titulo = `${a.tipo} en ${lugarDe(a)}`;
       const total = a.total_mes !== null ? pesos(a.total_mes) : `${pesos(a.canon)} + admin no publicada`;
 
       if (a.visto_primera_vez > desde) {

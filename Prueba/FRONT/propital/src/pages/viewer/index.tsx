@@ -1,3 +1,4 @@
+import { lugarDe } from '@/utils/municipio';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { MapRef } from 'react-map-gl';
@@ -294,7 +295,7 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
           <section className='w-full max-w-3xl mx-auto bg-backgroundDark rounded-xl p-4 flex flex-col gap-1 text-sm'>
             <div className='flex justify-between items-start gap-2'>
               <h2 className='font-semibold text-base'>
-                {elegido.destacado && '⭐ '}Arriendo · {elegido.arriendo.tipo} · {elegido.arriendo.barrio}
+                {elegido.destacado && '⭐ '}Arriendo · {elegido.arriendo.tipo} · {lugarDe(elegido.arriendo)}
               </h2>
               <span className='flex items-center gap-3'>
                 <BotonComparar clave={elegido.clave} />
