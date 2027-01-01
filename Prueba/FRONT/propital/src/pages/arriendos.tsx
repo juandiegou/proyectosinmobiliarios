@@ -6,6 +6,7 @@ import { usePreferencias } from '@/hooks/use-preferencias';
 import { SkeletonLista } from '@/components/skeleton';
 import { Pagina, Seccion, Pestanas, Campo, Etiqueta, Grafica, claseInput, claseBoton, claseBotonPrimario } from '@/components/ui';
 import { SeguimientoEditor, useSeguimientos } from '@/components/seguimiento-editor';
+import { EstadoBusquedas } from '@/components/estado-busquedas';
 import { BotonComparar } from '@/components/boton-comparar';
 import { ApiError } from '@/services/api';
 import { cerrarSesion } from '@/services/sesion';
@@ -153,6 +154,8 @@ export default function Arriendos() {
         </button>
       }
     >
+      <EstadoBusquedas />
+
       <Seccion titulo='Tu búsqueda'>
         <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
           <Campo etiqueta='Tope mensual (canon + administración)' ayuda={datos ? (datos.presupuesto !== null ? `Actual: ${pesos(datos.presupuesto)}` : 'Todavía no lo has definido.') : undefined}>
@@ -276,6 +279,14 @@ export default function Arriendos() {
                     <p className='text-xs opacity-60'>
                       {a.anunciante ? `${a.anunciante} · ` : ''}Publicado: {a.publicado ?? 'no revisado'} · Visto desde {a.visto_primera_vez} · Revisado {a.ultima_revision}
                     </p>
+                    {a.confirmado_en_vivo !== undefined && (
+                      <p className={`text-xs ${a.confirmado_en_vivo ? 'opacity-60' : 'text-amber-300'}`}>
+                        {a.confirmado_en_vivo ? `✅ Visto en vivo el ${a.confirmado_en_vivo}` : '🕓 Sin confirmar en vivo: puede que ya no esté disponible.'}
+                      </p>
+                    )}
+                    {a.total_mes === null && a.admin_revisada_en && (
+                      <p className='text-xs opacity-60'>La ficha no publica la administración (revisada el {a.admin_revisada_en}).</p>
+                    )}
                     {a.notas && <p className='text-xs opacity-80'>{a.notas}</p>}
                     {!a.ubicacion && <p className='text-xs opacity-60'>Sin ubicación en el mapa.</p>}
                     {a.ubicacion && a.ubicacion_fuente !== 'anuncio' && <p className='text-xs opacity-60'>Ubicación aproximada: centro del barrio.</p>}

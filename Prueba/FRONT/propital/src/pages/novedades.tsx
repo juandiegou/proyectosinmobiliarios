@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Pagina, Seccion, Etiqueta, Pestanas, claseBotonPrimario } from '@/components/ui';
+import { EstadoBusquedas } from '@/components/estado-busquedas';
 import { SkeletonLista } from '@/components/skeleton';
 import { useNovedades } from '@/hooks/use-novedades';
 import { useState } from 'react';
@@ -28,6 +29,7 @@ export default function Novedades() {
         </button>
       }
     >
+      <EstadoBusquedas />
       <Pestanas
         opciones={[
           { valor: 'todo', texto: `Todo (${novedades.length})` },
