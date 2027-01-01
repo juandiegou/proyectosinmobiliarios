@@ -27,6 +27,7 @@ import { dentroDelTope, enBarrioPreferido } from '@/services/novedades';
 import { aNumero, pesos } from '@/utils/finanzas';
 import { textoDistancia, textoPresupuesto } from '@/utils/presupuesto';
 import { exportarArriendos } from '@/utils/exportar';
+import { barrioDe, contarMunicipios, lugarDe, municipioDe } from '@/utils/municipio';
 import { TiempoDesplazamiento } from '@/components/tiempo-desplazamiento';
 
 const admin = (a: Arriendo) =>
@@ -45,6 +46,7 @@ export default function Arriendos() {
   const seg = useSeguimientos();
   const [datos, setDatos] = useState<ListadoArriendos | null>(null);
   const [filtro, setFiltro] = useState<Filtro>('disponibles');
+  const [municipio, setMunicipio] = useState('');
   const [nuevoTope, setNuevoTope] = useState('');
   const [barrios, setBarrios] = useState('');
   // Anuncio que se está marcando como duplicado y la clave del principal elegido.
@@ -100,7 +102,7 @@ export default function Arriendos() {
 
   const eliminar = (a: Arriendo) =>
     window.confirm(
-      `¿Borrar ${a.tipo} en ${a.barrio} (${a.clave}) de la base de datos? No se puede deshacer. Si sigue publicado, la búsqueda diaria lo volverá a traer.`,
+      `¿Borrar ${a.tipo} en ${lugarDe(a)} (${a.clave}) de la base de datos? No se puede deshacer. Si sigue publicado, la búsqueda diaria lo volverá a traer.`,
     ) && accion(() => eliminarArriendo(a.clave), 'Anuncio borrado.');
 
   const ocultar = (a: Arriendo) => accion(() => ocultarArriendo(a.clave), 'Anuncio oculto. Lo puedes recuperar en la pestaña Ocultos.');
@@ -110,13 +112,14 @@ export default function Arriendos() {
   /** Anuncios que pueden ser principales de `a`: los demás que no son duplicados. */
   const candidatos = (a: Arriendo) =>
     (datos?.arriendos ?? [])
-      .filter((x) => x.id !== a.id && !x.duplicado_de)
+      .filter((x) => x.id !== a.id && !x.duplicado_de && municipioDe(x) === municipioDe(a))
       .sort((x, y) => x.barrio.localeCompare(y.barrio, 'es') || (x.total_mes ?? x.canon) - (y.total_mes ?? y.canon));
 
   const decidir = (a: Arriendo, d: Decision) => accion(() => decidirArriendo(a.id, a.decision === d ? null : d), '');
 
   const grupos = useMemo(() => {
-    const lista = datos?.arriendos ?? [];
+    const enCiudad = (a: Arriendo) => !municipio || municipioDe(a) === municipio;
+    const lista = (datos?.arriendos ?? []).filter(enCiudad);
     const activos = lista.filter((a) => a.estado !== 'Ya no aparece');
     const sinMarca = (a: Arriendo) => a.decision !== 'Descartado' && a.decision !== 'Me interesa';
     return {
@@ -125,9 +128,11 @@ export default function Arriendos() {
       'sin-admin': activos.filter((a) => sinMarca(a) && a.total_mes === null),
       'ya-no': lista.filter((a) => a.estado === 'Ya no aparece' && a.decision !== 'Descartado'),
       descartados: lista.filter((a) => a.decision === 'Descartado'),
-      eliminados: datos?.eliminados ?? [],
+      eliminados: (datos?.eliminados ?? []).filter(enCiudad),
     } as Record<Filtro, Arriendo[]>;
-  }, [datos]);
+  }, [datos, municipio]);
+
+  const ciudades = useMemo(() => contarMunicipios(datos?.arriendos ?? []), [datos]);
 
   if (!listo || !permitido) return null;
 
@@ -143,7 +148,7 @@ export default function Arriendos() {
           : 'Tu búsqueda de arriendos en Manizales: cada mañana se buscan anuncios con tu tope y tus barrios. Aquí ves los que se encontraron para ti y los que caben en tu tope. Tus marcas y tu seguimiento solo los ves tú. 🔔 = barrio preferido y dentro de tu tope, sin marcar todavía. 🔁 = el mismo inmueble está en varios portales y se muestra una sola vez.'
       }
       acciones={
-        <button className={claseBoton} disabled={!datos} onClick={() => datos && exportarArriendos(datos.arriendos, seg)}>
+        <button className={claseBoton} disabled={!datos} onClick={() => datos && exportarArriendos(datos.arriendos.filter((a) => !municipio || municipioDe(a) === municipio), seg)}>
           Exportar a Excel
         </button>
       }
@@ -158,7 +163,7 @@ export default function Arriendos() {
               </button>
             </div>
           </Campo>
-          <Campo etiqueta='Barrios preferidos (separados por coma)' ayuda='Se usan para las alertas; la búsqueda sigue revisando toda la ciudad.'>
+          <Campo etiqueta='Barrios preferidos (separados por coma)' ayuda='Se usan para las alertas; la búsqueda sigue revisando toda la ciudad. Sin ciudad son de Manizales; para otra escribe, por ejemplo, Pereira - Pinares.'>
             <div className='flex gap-2'>
               <input className={claseInput} value={barrios} onChange={(e) => setBarrios(e.target.value)} />
               <button className={claseBotonPrimario} onClick={() => accion(() => cambiarBarriosPreferidos(barrios.split(',')), 'Barrios preferidos guardados.')}>
@@ -197,6 +202,17 @@ export default function Arriendos() {
         </details>
       </Seccion>
 
+      {(ciudades.length > 1 || municipio) && (
+        <Campo etiqueta='Ciudad'>
+          <select className={claseInput} value={municipio} onChange={(e) => setMunicipio(e.target.value)}>
+            <option value=''>Todas ({datos?.arriendos.length ?? 0})</option>
+            {ciudades.map((c) => (
+              <option key={c.municipio} value={c.municipio}>{c.municipio} ({c.cantidad})</option>
+            ))}
+          </select>
+        </Campo>
+      )}
+
       <Pestanas
         opciones={[
           { valor: 'interesan', texto: `⭐ Me interesan (${grupos.interesan.length})` },
@@ -233,7 +249,7 @@ export default function Arriendos() {
                       {a.decision === 'Me interesa' && '⭐ '}
                       {alerta(a) && '🔔 '}
                       {!!a.duplicados?.length && '🔁 '}
-                      {a.tipo} · {a.barrio}
+                      {a.tipo} · {lugarDe(a)}
                     </span>
                   }
                   extra={
@@ -265,7 +281,7 @@ export default function Arriendos() {
                     {a.ubicacion && a.ubicacion_fuente !== 'anuncio' && <p className='text-xs opacity-60'>Ubicación aproximada: centro del barrio.</p>}
                     {a.duplicados?.length ? (
                       <div className='text-xs text-sky-300 flex flex-col gap-1 border-l-2 border-sky-700 pl-2'>
-                        <p>🔁 {notaBarriosPortales(a)} En el mapa sale en el punto de este anuncio ({a.barrio}).</p>
+                        <p>🔁 {notaBarriosPortales(a)} En el mapa sale en el punto de este anuncio ({lugarDe(a)}).</p>
                         {esAdmin &&
                           a.duplicados.map((d) => (
                             <span key={d.id} className='flex flex-wrap gap-2 items-center opacity-90'>
@@ -303,7 +319,7 @@ export default function Arriendos() {
                     </p>
                   )}
 
-                  <SeguimientoEditor tipo='arriendo' refId={a.id} titulo={`${a.tipo} en ${a.barrio}`} lugar={`${a.barrio}, Manizales`} enlace={a.enlaces[0]?.url} />
+                  <SeguimientoEditor tipo='arriendo' refId={a.id} titulo={`${a.tipo} en ${lugarDe(a)}`} lugar={`${barrioDe(a)}, ${municipioDe(a)}`} enlace={a.enlaces[0]?.url} />
 
                   <div className='flex gap-2 flex-wrap items-center text-xs'>
                     <button onClick={() => decidir(a, 'Me interesa')} className={`rounded-lg px-3 py-1 border ${a.decision === 'Me interesa' ? 'bg-amber-600 border-amber-600' : 'border-white/30'}`}>
@@ -359,7 +375,7 @@ export default function Arriendos() {
                         <option value=''>Selecciona…</option>
                         {candidatos(a).map((x) => (
                           <option key={x.id} value={x.clave}>
-                            {x.barrio} · {x.tipo} · {pesos(x.total_mes ?? x.canon)} · {x.enlaces[0]?.portal ?? ''} ({x.clave})
+                            {lugarDe(x)} · {x.tipo} · {pesos(x.total_mes ?? x.canon)} · {x.enlaces[0]?.portal ?? ''} ({x.clave})
                           </option>
                         ))}
                       </select>

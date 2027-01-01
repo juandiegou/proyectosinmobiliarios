@@ -7,6 +7,7 @@ import { usePreferencias } from '@/hooks/use-preferencias';
 import { useSesion } from '@/hooks/use-sesion';
 import { apiFetch } from '@/services/api';
 import { listarArriendos, type Arriendo } from '@/services/arriendos';
+import { lugarDe } from '@/utils/municipio';
 import { getCoordinates } from '@/services/property-service';
 import type { Property } from '@/types';
 import { pesos } from '@/utils/finanzas';
@@ -54,7 +55,7 @@ export default function Comparar() {
             const s = seg[`arriendo:${a.id}`];
             return {
               clave,
-              titulo: `${a.tipo} en ${a.barrio}`,
+              titulo: `${a.tipo} en ${lugarDe(a)}`,
               tipo: 'Arriendo',
               precio: a.total_mes !== null ? `${pesos(a.total_mes)} / mes` : `${pesos(a.canon)} + admin no publicada`,
               presupuesto: p ? `${pesos(p.total)}${p.pct !== null ? ` (${p.pct.toFixed(0)} % del ingreso)` : ''}` : 'no calculable',

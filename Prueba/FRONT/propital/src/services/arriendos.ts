@@ -1,3 +1,4 @@
+import { lugarDe } from '@/utils/municipio';
 import { apiFetch, getRol } from './api';
 
 /** Los clientes tienen su propia búsqueda (/mis-arriendos); el administrador usa la de siempre. */
@@ -9,6 +10,8 @@ export interface Arriendo {
   id: string;
   clave: string;
   barrio: string;
+  /** Falta en los anuncios que el backend todavía no ha actualizado; usar municipioDe(). */
+  municipio?: string | null;
   tipo: 'apartamento' | 'casa' | 'apartaestudio';
   canon: number;
   administracion: number | 'incluida' | 'no publicada';
@@ -86,8 +89,8 @@ export function agruparDuplicados(lista: Arriendo[]): Arriendo[] {
 /** Nota con el barrio que da cada portal para un anuncio con duplicados (null si no tiene). */
 export function notaBarriosPortales(a: Arriendo): string | null {
   if (!a.duplicados?.length) return null;
-  const partes = [a, ...a.duplicados].map((x) => `${portalDe(x)}: ${x.barrio}`);
-  const iguales = new Set([a, ...a.duplicados].map((x) => x.barrio.trim().toLowerCase())).size === 1;
+  const partes = [a, ...a.duplicados].map((x) => `${portalDe(x)}: ${lugarDe(x)}`);
+  const iguales = new Set([a, ...a.duplicados].map((x) => lugarDe(x).toLowerCase())).size === 1;
   return iguales ? `Mismo inmueble en varios portales (${partes.join(' · ')}).` : `Cada portal da un barrio distinto: ${partes.join(' · ')}.`;
 }
 
