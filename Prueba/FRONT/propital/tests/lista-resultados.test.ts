@@ -21,7 +21,7 @@ const el = (clave: string, x: Partial<ElementoMapa> = {}): ElementoMapa => ({
   detalle: '',
   coords: null,
   aproximado: false,
-  destacado: false,
+  destacado: false, confirmado: null,
   habitaciones: null,
   area: null,
   zona: 'Sin zona',
