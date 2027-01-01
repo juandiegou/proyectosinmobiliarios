@@ -1,3 +1,4 @@
+import { textoConfirmacion } from '@/utils/confirmacion';
 import { lugarDe } from '@/utils/municipio';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -129,6 +130,7 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
         </span>
         {e.detalle && <span className='text-xs opacity-70'>{e.detalle}</span>}
         {kmA(e) && <span className='text-xs opacity-70'>📍 {kmA(e)}</span>}
+        {e.arriendo && <span className={`text-xs ${textoConfirmacion(e.arriendo).alerta ? 'text-amber-300' : 'text-emerald-300'}`}>{textoConfirmacion(e.arriendo).texto}</span>}
         {e.aproximado && <span className='text-xs text-amber-300'>Ubicación aproximada</span>}
       </div>
     );
@@ -170,6 +172,7 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
           onCambio={setFiltros}
           zonas={zonas}
           hayDestacados={base.some((e) => e.destacado)}
+          hayArriendos={base.some((e) => e.confirmado !== null)}
           extra={
             <>
               <div className='flex rounded-full border border-white/25 overflow-hidden' role='group' aria-label='Tipo de operación'>
@@ -308,6 +311,7 @@ export default function Inicio({ properties }: { properties: { data: Property[] 
                 ? pesos(elegido.arriendo.total_mes)
                 : `canon ${pesos(elegido.arriendo.canon)} + administración no publicada`}
             </p>
+            <p className={`text-xs ${textoConfirmacion(elegido.arriendo).alerta ? 'text-amber-300' : 'text-emerald-300'}`}>{textoConfirmacion(elegido.arriendo).texto}</p>
             {elegido.aproximado && <p className='text-xs text-amber-300'>Ubicación aproximada: centro del barrio, no la dirección exacta.</p>}
             <TiempoDesplazamiento coords={elegido.coords} aproximado={elegido.aproximado} />
             {notaBarriosPortales(elegido.arriendo) && <p className='text-xs text-sky-300'>🔁 {notaBarriosPortales(elegido.arriendo)}</p>}

@@ -28,6 +28,7 @@ import { dentroDelTope, enBarrioPreferido } from '@/services/novedades';
 import { aNumero, pesos } from '@/utils/finanzas';
 import { textoDistancia, textoPresupuesto } from '@/utils/presupuesto';
 import { exportarArriendos } from '@/utils/exportar';
+import { estaConfirmado, textoConfirmacion } from '@/utils/confirmacion';
 import { barrioDe, contarMunicipios, lugarDe, municipioDe } from '@/utils/municipio';
 import { TiempoDesplazamiento } from '@/components/tiempo-desplazamiento';
 
@@ -238,7 +239,7 @@ export default function Arriendos() {
       ) : (
         <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
           {[...grupos[filtro]]
-            .sort((x, y) => Number(alerta(y)) - Number(alerta(x)) || (x.total_mes ?? x.canon) - (y.total_mes ?? y.canon))
+            .sort((x, y) => Number(alerta(y)) - Number(alerta(x)) || Number(estaConfirmado(y)) - Number(estaConfirmado(x)) || (x.total_mes ?? x.canon) - (y.total_mes ?? y.canon))
             .map((a) => {
               const presupuesto = textoPresupuesto(a, prefs);
               const distancia = textoDistancia(a.ubicacion ? [a.ubicacion.latitude, a.ubicacion.longitude] : null, a.ubicacion_fuente !== 'anuncio', prefs);
@@ -280,8 +281,8 @@ export default function Arriendos() {
                       {a.anunciante ? `${a.anunciante} · ` : ''}Publicado: {a.publicado ?? 'no revisado'} · Visto desde {a.visto_primera_vez} · Revisado {a.ultima_revision}
                     </p>
                     {a.confirmado_en_vivo !== undefined && (
-                      <p className={`text-xs ${a.confirmado_en_vivo ? 'opacity-60' : 'text-amber-300'}`}>
-                        {a.confirmado_en_vivo ? `✅ Visto en vivo el ${a.confirmado_en_vivo}` : '🕓 Sin confirmar en vivo: puede que ya no esté disponible.'}
+                      <p className={`text-xs ${textoConfirmacion(a).alerta ? 'text-amber-300' : 'opacity-60'}`}>
+                        {textoConfirmacion(a).texto}
                       </p>
                     )}
                     {a.total_mes === null && a.admin_revisada_en && (

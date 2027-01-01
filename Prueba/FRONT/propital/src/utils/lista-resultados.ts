@@ -21,9 +21,11 @@ export interface Filtros {
   habMin: number | null;
   zona: string | null;
   soloDestacados: boolean;
+  /** Oculta los arriendos que no se han comprobado en vivo hace poco. */
+  soloConfirmados: boolean;
 }
 
-export const FILTROS_VACIOS: Filtros = { texto: '', precioMin: null, precioMax: null, habMin: null, zona: null, soloDestacados: false };
+export const FILTROS_VACIOS: Filtros = { texto: '', precioMin: null, precioMax: null, habMin: null, zona: null, soloDestacados: false, soloConfirmados: false };
 
 export const TAMANO_PAGINA = 20;
 
@@ -58,6 +60,7 @@ export function filtrar(elementos: ElementoMapa[], f: Filtros): ElementoMapa[] {
     if (f.habMin !== null && (e.habitaciones === null || e.habitaciones < f.habMin)) return false;
     if (f.zona !== null && e.zona !== f.zona) return false;
     if (f.soloDestacados && !e.destacado) return false;
+    if (f.soloConfirmados && e.confirmado === false) return false;
     if (palabras.length) {
       const texto = normalizar(`${e.titulo} ${e.detalle} ${e.zona}`);
       if (!palabras.every((p) => texto.includes(p))) return false;
@@ -130,7 +133,7 @@ export function zonasDisponibles(elementos: ElementoMapa[]): { zona: string; can
 }
 
 export function filtrosActivos(f: Filtros): number {
-  return [f.texto.trim() !== '', f.precioMin !== null, f.precioMax !== null, f.habMin !== null, f.zona !== null, f.soloDestacados].filter(Boolean).length;
+  return [f.texto.trim() !== '', f.precioMin !== null, f.precioMax !== null, f.habMin !== null, f.zona !== null, f.soloDestacados, f.soloConfirmados].filter(Boolean).length;
 }
 
 /** Precio corto para espacios pequeños: 157.582.000 → "$157,6 M"; 1.850.000 → "$1,85 M"; 950.000 → "$950 mil". */
